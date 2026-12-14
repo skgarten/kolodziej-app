@@ -248,9 +248,9 @@ function ordDlg(o,tab){const isNew=!o;o=o||{id:"o"+Date.now(),name:"",kunde:"",l
   rl.length?el("div",{class:"mu",style:"margin-top:4px",textContent:"Summe gestellt: "+eur(rl.reduce((t,x)=>t+(+x.sum||0),0),1)+(+o.sum?" von "+eur(o.sum,1)+" Angebotssumme":"")}):"",
   el("h2",{style:"margin:12px 0 2px",textContent:"Neue Rechnung"}),el("label",{textContent:"Art"}),rt,el("label",{textContent:"Rechnungsnummer"}),rn,el("label",{textContent:"Rechnungsdatum"}),rd,el("label",{textContent:"Betrag (€ netto)"}),ra,
   el("div",{class:"row"},el("button",{class:"p",textContent:"+ Rechnung hinzufügen",onclick:()=>{if(!rd.value)return note("Bitte das Rechnungsdatum eintragen.");const v=numE(ra.value);if(!(v>0))return note("Bitte einen Betrag eintragen.");if(!commit())return;o.re=o.re||[];o.re.push({id:"r"+Date.now(),nr:rn.value.trim(),dat:rd.value,sum:v,art:rt.value,bez:""});save();ordDlg(o,3)}})));
- const b1=el("button",{textContent:"Auftrag",onclick:()=>show(1)}),b2=el("button",{textContent:"Aufgaben ("+nOpen+" offen)",onclick:()=>show(2)}),b3=el("button",{textContent:"Rechnungen ("+rl.length+")",onclick:()=>show(3)}),show=n=>{p1.style.display=n===1?"":"none";p2.style.display=n===2?"":"none";p3.style.display=n===3?"":"none";b1.className=n===1?"on":"";b2.className=n===2?"on":"";b3.className=n===3?"on":""};show(tab||1);
- open(el("h2",{textContent:isNew?"Neuer Auftrag":"Auftrag bearbeiten"}),el("div",{class:"seg",style:"margin:4px 0 6px"},b1,b2,b3),p1,p2,p3,
- el("div",{class:"row"},el("button",{class:"p",textContent:"Speichern",onclick:()=>{if(commit()){save();close()}}}),isNew?"":el("button",{textContent:"Löschen",onclick:()=>ask("Auftrag mit allen Aufgaben wirklich löschen?",()=>{S.todos=S.todos.filter(x=>x.oid!==o.id);S.orders=S.orders.filter(x=>x!==o);save()})}),el("button",{textContent:"Abbrechen",onclick:close})))}
+ const b1=el("button",{textContent:"Auftrag",onclick:()=>show(1)}),b2=el("button",{textContent:"Aufgaben ("+nOpen+" offen)",onclick:()=>show(2)}),b3=el("button",{textContent:"Rechnungen ("+rl.length+")",onclick:()=>show(3)}),b4=el("button",{textContent:"Teams & LV ("+(o.docs||[]).length+")",onclick:()=>show(4)}),p4=ordDocs(o,isNew),show=n=>{p4.style.display=n===4?"":"none";b4.className=n===4?"on":"";p1.style.display=n===1?"":"none";p2.style.display=n===2?"":"none";p3.style.display=n===3?"":"none";b1.className=n===1?"on":"";b2.className=n===2?"on":"";b3.className=n===3?"on":""};show(tab||1);
+ open(el("h2",{textContent:isNew?"Neuer Auftrag":"Auftrag bearbeiten"}),el("div",{class:"seg",style:"margin:4px 0 6px"},b1,b2,b3,b4),p1,p2,p3,p4,
+ el("div",{class:"row"},el("button",{class:"p",textContent:"Speichern",onclick:()=>{if(commit()){save();close()}}}),isNew?"":el("button",{textContent:"Löschen",onclick:()=>ask("Auftrag mit allen Aufgaben und Dateien wirklich löschen?",()=>{(o.docs||[]).forEach(d=>KT.dateiLoeschen("auftraege",d.pfad).catch(()=>{}));S.todos=S.todos.filter(x=>x.oid!==o.id);S.orders=S.orders.filter(x=>x!==o);save()})}),el("button",{textContent:"Abbrechen",onclick:close})))}
 function renderBi(){$("ov").replaceChildren(el("div",{class:"top"},el("h2",{style:"margin:0;flex:1",textContent:"Bibliothek: Leitfäden und Arbeitsabläufe"}),el("button",{class:"p",textContent:"+ Leitfaden",onclick:()=>libDlg()})),el("div",{class:"mu",textContent:"Hier hinterlegt ihr Anleitungen, zum Beispiel „Angebot schreiben“ oder „Rechnung stellen“. Texte und angehängte Dateien (PDF, Bilder usw.) werden geteilt gespeichert."}),...(S.lib.length?S.lib.map(x=>el("details",{class:"card",style:"margin-top:8px"},el("summary",{style:"cursor:pointer;font-weight:600",textContent:x.titel+(x.kat?" · "+x.kat:"")}),el("div",{class:"nt",style:"margin:8px 0;font-size:13px;color:var(--tx)",textContent:x.text}),...(x.files||[]).map(f=>el("div",{style:"padding:2px 0"},el("a",{href:f.url,target:"_blank",rel:"noopener",style:"color:var(--ac)",textContent:"📎 "+f.name}))),el("button",{textContent:"Bearbeiten",onclick:()=>libDlg(x)}))):[el("div",{class:"mu",style:"margin-top:8px",textContent:"Noch keine Leitfäden angelegt."})]))}
 const wk0=d=>addD(d,-((d.getDay()+6)%7));
 const isoW=d=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7)};
@@ -658,4 +658,49 @@ function ivDlg(x,geraet){const isNew=!x;x=x||{id:"iv"+Date.now(),geraet:geraet||
     Object.assign(x,{geraet:ge.value.trim(),teil:te.value.trim(),soll:Math.max(0,+so.value||0),ist:istNeu,einheit:ei.value.trim()||"Stück",ort:orr.value.trim(),notiz:no.value});if(isNew)(S.inv||(S.inv=[])).push(x);save();close()}}),
    isNew?"":el("button",{textContent:"Löschen",onclick:()=>ask("„"+x.teil+"“ wirklich aus der Inventur löschen?",()=>{S.inv=S.inv.filter(q=>q!==x);save()})}),el("button",{textContent:"Abbrechen",onclick:close})))}
 
-window.KT_LEGACY={getS:()=>S,setS:v=>{S=v},load,render,note,ask,open,close,el,dlg,setMyUid:id=>{myUid=id},setView:v=>{view=v},setTdLock:v=>{tdLock=v}};
+// Auftrag: Reiter „Teams & LV“ – Teams zuordnen und LV-Dateien (DATAflor) hochladen.
+// Wird von scripts/baue-index.mjs in das bisherige Skript eingefügt.
+const fGr=b=>b>=1048576?(b/1048576).toFixed(1).replace(".",",")+" MB":Math.max(1,Math.round(b/1024))+" KB";
+function ordDocs(o,isNew){
+ const box=el("div",{});
+ const zeichne=()=>{
+  const teams=window.KT_TEAMS||[],docs=o.docs||[];
+  const tb=teams.length?el("div",{class:"row",style:"flex-wrap:wrap;gap:14px"},...teams.map(t=>{const c=el("input",{type:"checkbox",style:"width:auto",checked:(o.teams||[]).includes(t.user_id),onchange:()=>{const s=new Set(o.teams||[]);c.checked?s.add(t.user_id):s.delete(t.user_id);o.teams=[...s]}});return el("label",{style:"display:flex;gap:6px;align-items:center;margin:0;text-transform:none;font-size:14px"},c,t.name)}))
+   :el("div",{class:"mu",textContent:"Noch keine Team-Logins angelegt (unter „Benutzer & Logins“)."});
+  const datei=el("input",{type:"file",accept:".pdf,.d81,.d83,.d84,.d86,.x81,.x83,.x84,.x86,.xlsx,.xls,.doc,.docx,.jpg,.jpeg,.png",multiple:true,style:"display:none",onchange:async e=>{
+    const fs=[...e.target.files];if(!fs.length)return;knopf.disabled=true;knopf.textContent="Wird hochgeladen …";
+    try{for(const f of fs){const pfad=await KT.auftragDatei(f,o.id);(o.docs||(o.docs=[])).push({id:"d"+Date.now()+Math.random().toString(36).slice(2,5),name:f.name,pfad,groesse:f.size,am:td0(),art:/\bLV\b|leistungsverz/i.test(f.name)||/\.pdf$/i.test(f.name)?"LV":"Dokument"})}save()}
+    catch(err){note("Hochladen hat nicht geklappt: "+err.message)}zeichne()}});
+  const knopf=el("button",{class:"p",textContent:"+ LV / Datei hochladen",onclick:()=>{if(isNew)return note("Bitte den Auftrag zuerst speichern, dann die Dateien hochladen.");datei.click()}});
+  const zeile=d=>{const art=el("select",{style:"width:auto",onchange:()=>{d.art=art.value;save()}},...["LV","Plan","Dokument"].map(v=>el("option",{value:v,textContent:v})));art.value=d.art||"LV";
+   const link=el("a",{target:"_blank",rel:"noopener",textContent:"Öffnen",style:"display:inline-block;padding:7px 14px;border:1px solid var(--bd);border-radius:6px;text-decoration:none;color:inherit;opacity:.5;pointer-events:none"});
+   KT.dateiLink("auftraege",d.pfad).then(u=>{link.href=u;link.style.opacity="";link.style.pointerEvents=""}).catch(()=>{link.textContent="nicht gefunden"});
+   return el("div",{class:"lg",style:"align-items:center"},el("div",{style:"flex:1;min-width:0"},el("div",{style:"font-weight:600;overflow:hidden;text-overflow:ellipsis",textContent:"📄 "+d.name}),el("div",{class:"mu",textContent:fGr(d.groesse||0)+" · hochgeladen "+fdt(d.am)})),art,
+    link,
+    el("button",{textContent:"✕",title:"Datei löschen",onclick:async()=>{if(!confirm2(d))return;try{await KT.dateiLoeschen("auftraege",d.pfad)}catch(err){return note("Löschen hat nicht geklappt: "+err.message)}o.docs=o.docs.filter(q=>q!==d);save();zeichne()}}))};
+  const fe=(k,ph,typ)=>el("input",{type:typ||"text",value:o[k]||"",placeholder:ph||"",onchange:e=>{o[k]=e.target.value}});
+  const at=el("textarea",{rows:3,value:o.atext||"",placeholder:"Was ist zu tun? Erscheint auf dem Arbeitsauftrag unter „Auftrag“.",onchange:e=>{o.atext=e.target.value}});
+  box.replaceChildren(
+   el("div",{class:"mu",textContent:"Hier ordnet ihr den Auftrag einem oder mehreren Teams zu und legt das LV aus DATAflor ab (am besten als PDF). Die Teams sehen die Baustelle dann auf dem Tablet, mit LV, Baustellentagebuch und Arbeitsauftrag."}),
+   el("h2",{style:"margin:10px 0 4px",textContent:"Teams auf dieser Baustelle"}),tb,
+   el("div",{class:"row"},el("div",{style:"flex:1"},el("label",{textContent:"Ausführung von"}),fe("av","","date")),el("div",{style:"flex:1"},el("label",{textContent:"bis"}),fe("ab2","","date"))),
+   el("label",{textContent:"Arbeitsstätte (Adresse der Baustelle)"}),fe("badr","z. B. Lindenstr. 4, 69124 Heidelberg"),
+   el("label",{textContent:"Anschrift Auftraggeber (für den Arbeitsauftrag)"}),fe("kadr","Straße, PLZ Ort"),
+   el("label",{textContent:"Auftrag (Text für den Arbeitsauftrag)"}),at,
+   el("h2",{style:"margin:14px 0 4px",textContent:"LV und Dokumente"}),
+   ...(docs.length?docs.map(zeile):[el("div",{class:"mu",style:"padding:6px 0",textContent:"Noch keine Dateien."})]),
+   el("div",{class:"row",style:"margin-top:8px"},knopf,datei),
+   el("h2",{style:"margin:14px 0 4px",textContent:"Von den Teams"}),berichte)};
+ const berichte=el("div",{class:"mu",textContent:isNew?"":"Wird geladen …"});
+ if(!isNew)Promise.all(["baustellentagebuch","arbeitsauftraege"].map(t=>KT.sb.from(t).select("id,data").eq("data->>oid",o.id))).then(([tb,aa])=>{
+  const tl=(tb.data||[]).map(r=>r.data).sort((a,b)=>a.datum<b.datum?1:-1),al=(aa.data||[]).map(r=>r.data).sort((a,b)=>(a.datum||"")<(b.datum||"")?1:-1);
+  const lnk=(pfad,txt)=>{const a=el("a",{target:"_blank",rel:"noopener",textContent:txt,style:"margin-right:10px"});KT.dateiLink("baustelle",pfad).then(u=>a.href=u).catch(()=>{});return a};
+  berichte.className="";
+  berichte.replaceChildren(
+   ...al.map(a=>el("div",{class:"lg"},el("div",{style:"flex:1"},el("div",{style:"font-weight:600",textContent:"Arbeitsauftrag "+fdt(a.datum||"")+(a.signiert_am?" · unterschrieben":" · Entwurf")}),el("div",{class:"mu",textContent:[a.teamName,a.abgeschlossen===true?"Arbeiten abgeschlossen":a.abgeschlossen===false?"nicht abgeschlossen":"",a.kunde_name?"Unterschrift: "+a.kunde_name:""].filter(Boolean).join(" · ")})),a.pdf?lnk(a.pdf,"PDF öffnen"):"")),
+   ...tl.map(t=>el("div",{class:"lg"},el("div",{style:"flex:1"},el("div",{style:"font-weight:600",textContent:"Tagesbericht "+fdt(t.datum)+" · "+(t.teamName||"")}),el("div",{class:"mu",textContent:[t.wetter,(t.leute||[]).map(x=>x.name+" "+x.std+" Std.").join(", ")].filter(Boolean).join(" · ")}),t.arbeiten?nt(t.arbeiten):"",el("div",{},...(t.fotos||[]).map((f,i)=>lnk(f,"Foto "+(i+1))))))),
+   ...(tl.length||al.length?[]:[el("div",{class:"mu",textContent:"Noch keine Tagesberichte oder Arbeitsaufträge."})]))}).catch(()=>{berichte.textContent="Konnte nicht geladen werden."});
+ const confirm2=d=>window.confirm("„"+d.name+"“ wirklich löschen?");
+ zeichne();return box}
+
+window.KT_LEGACY={getS:()=>S,setS:v=>{S=v},load,render,note,ask,open,close,el,dlg,setMyUid:id=>{myUid=id},setView:v=>{view=v},setTdLock:v=>{tdLock=v},occ};
