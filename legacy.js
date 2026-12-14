@@ -69,7 +69,7 @@ function kDates(j,start){const r=[],n=Math.max(1,+j.n||1),s0=pd(start);let k=0,d
 const rNom=(j,i)=>{const a=pd(vonY(j)),n=+j.anz,sp=Math.round((pd(bisY(j))-a)/864e5);return addD(a,n===1?0:Math.round(i*sp/(n-1)))};
 function rDates(j){const r=[];for(let i=0;i<+j.anz;i++){const d=roll(addD(rNom(j,i),jitFor(j)[i]||0));if(d.getFullYear()===YEAR)r.push(fd(d))}return r}
 const isR=j=>+j.anz>0&&j.von&&j.bis;
-const jDates=j=>isR(j)?rDates(j):tDates(j,startFor(j));
+const jDates=j=>(isR(j)?yrOf(j.von):yrOf(j.start))>YEAR?[]:isR(j)?rDates(j):tDates(j,startFor(j));
 function occ(){const out=[];for(const j of S.jobs)jDates(j).forEach(o=>{const key=j.id+"|"+o,mv=S.moves[key];if(mv==="skip")return;const dur=Math.max(1,+S.dur[key]||+j.dur||1),date=mv||o,v=S.done[key],ist=v?(typeof v==="object"?v:{d:date}):null;{const x={key,j,orig:o,date,moved:!!mv,done:!!v,ist,dur,days:span(date,dur)};x.ab=absOf(x);out.push(x)}});return out}
 const rk=o=>{const r=mids(o.j).map(i=>"s:"+i);if(o.j.dev)r.push("d:"+o.j.dev);return r};
 function conf(all){const m={};all.forEach(o=>rk(o).forEach(k=>o.days.forEach(d=>(m[k+"|"+d]=m[k+"|"+d]||[]).push(o))));return m}
@@ -89,8 +89,8 @@ const nt=x=>x&&x.trim()?el("div",{class:"nt",textContent:x}):"";
 function maSel(val,blank,fn){const s=el("select",{style:"width:auto"},el("option",{value:"",textContent:blank}),...S.staff.filter(x=>onSite(x)).map(x=>el("option",{value:x.id,textContent:x.name})));s.value=val||"";s.onchange=()=>fn(s.value);return s}
 function fsel(){const f=el("select",{style:"width:auto"},el("option",{value:"all",textContent:"Alle Mitarbeiter"}),el("option",{value:"none",textContent:"Nicht zugeordnet"}),...S.staff.filter(x=>onSite(x)).map(x=>el("option",{value:x.id,textContent:x.name})));f.value=ovf;f.onchange=()=>{ovf=f.value;render()};return f}
 function ckItems(os){return os.length?os.map(o=>{const t=dl(o.date)+(o.dur>1?" – "+dl(o.days[o.days.length-1]):"")+(o.moved?" (verschoben)":"");return el("div",{class:"ck"+(o.done?" d":"")},el("input",{type:"checkbox",checked:o.done,onchange:e=>{if(e.target.checked)istDlg(o);else{delete S.done[o.key];save();render()}}}),el("div",{style:"flex:1"},el("div",{class:"sl",textContent:"Soll "+t}),o.ist?el("div",{class:"mu",textContent:"Ist "+dl(o.ist.d)+(o.ist.ma&&STF(o.ist.ma)?" · "+STF(o.ist.ma).name:"")+(o.ist.note?" · "+o.ist.note:"")}):""),el("button",{textContent:"Doku",onclick:()=>istDlg(o)}))}):[el("div",{class:"mu",textContent:"Keine Termine in "+YEAR+"."})]}
-function setYear(y){if(y<2000||y>2100)return;YEAR=y;FT=mkFT(y);const n=new Date();cur=n.getFullYear()===y?n.getMonth():0;dm=cur;cd=n.getFullYear()===y?td0():y+"-01-04";sel=null;pf=null;try{localStorage.setItem("kt_year",String(y))}catch(e){}render()}
-function renderYr(){const h=$("yrs");if(!h)return;const yy=[];for(let y=Math.min(2027,YEAR);y<=Math.max(new Date().getFullYear()+8,YEAR);y++)yy.push(y);const sl=el("select",{title:"Jahr wählen"},...yy.map(y=>el("option",{value:y,textContent:y})));sl.value=YEAR;sl.onchange=()=>setYear(+sl.value);h.replaceChildren(el("button",{textContent:"‹",title:"Vorjahr",onclick:()=>setYear(YEAR-1)}),sl,el("button",{textContent:"›",title:"Folgejahr",onclick:()=>setYear(YEAR+1)}))}
+function setYear(y){if(y<2000||y>2100)return;YEAR=y;FT=mkFT(y);const n=new Date();cur=n.getFullYear()===y?n.getMonth():0;dm=cur;cd=n.getFullYear()===y?td0():y+"-01-04";sel=null;pf=null;try{localStorage.setItem("kt_year",String(y))}catch(e){}if(autoJahr())save();render()}
+function renderYr(){const h=$("yrs");if(!h)return;const yy=[];for(let y=Math.min(new Date().getFullYear()-3,YEAR);y<=Math.max(new Date().getFullYear()+8,YEAR);y++)yy.push(y);const sl=el("select",{title:"Jahr wählen"},...yy.map(y=>el("option",{value:y,textContent:y})));sl.value=YEAR;sl.onchange=()=>setYear(+sl.value);h.replaceChildren(el("button",{textContent:"‹",title:"Vorjahr",onclick:()=>setYear(YEAR-1)}),sl,el("button",{textContent:"›",title:"Folgejahr",onclick:()=>setYear(YEAR+1)}))}
 function render(){renderYr();
  $("wrap").classList.toggle("ov",view!=="cal");document.body&&document.body.classList.toggle("dbv",view==="db"||(view==="au"&&av==="board"));for(const[k,v]of[["Db","db"],["Cal","cal"],["Au","au"],["An","an"],["Ab","ab"],["Ag","ag"],["Iv","iv"],["Bi","bi"],["Ov","ov"],["Si","si"],["Di","di"],["Az","az"],["Td","td"],["Ma","ma"]])$("t"+k).className=view===v?"on":"";$("ttl").textContent=({db:"Dashboard",td:"To-Do-Liste",ma:"Mitarbeiter",cal:"Dauerpflege",ov:"Projekte Dauerpflege",au:"Auftragsstatus",an:"Angebote & Rechnungen",si:"Soll-Ist",di:"Baustellentagebuch",az:"Arbeitszeit",ab:"Abwesenheiten",ag:"Geräte-Zuteilung",iv:"Kleingeräte-Inventur",bi:"Bibliothek"})[view];const nc=allConf().length;$("cfb").textContent=nc?"⚠ "+nc+" Konflikte":"✓ keine Konflikte";$("cfb").style.color=nc?"#e5484d":"";
  {const V={db:renderDb,td:renderTd,ma:renderMa,au:renderAu,an:renderAn,ab:renderAb,ag:renderAg,iv:renderIv,bi:renderBi,ov:renderOv,si:renderSi,di:renderDi,az:renderAz}[view];if(V){V();return}}
@@ -316,7 +316,7 @@ function whImport(t){const L=t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean),b
   if(m=a[1].match(/^(?:KW\s*)?(\d{1,2})$/i))mon=addD(b0,(+m[1]-1)*7);else if(m=a[1].match(/^(\d{4})-(\d{2})-(\d{2})$/))mon=wk0(pd(a[1]));else if(m=a[1].match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/))mon=wk0(pd(m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")));
   const s=S.staff.find(x=>x.name.toLowerCase()===a[0].toLowerCase());if(!mon||!s){if(!s&&a[0])miss.add(a[0]);return}S.wh[s.id+"|"+fd(mon)]=h;n++});
  save();render();note(n+" Wochenwerte übernommen."+(miss.size?" Nicht gefunden (Name stimmt nicht mit der Mitarbeiterliste überein): "+[...miss].join(", ")+".":""))}
-function loadXlsx(cb){if(window.XLSX)return cb();const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";sc.onload=cb;sc.onerror=()=>note("Excel konnte nicht geladen werden. Bitte als CSV (Semikolon-getrennt) speichern und erneut hochladen.");document.head.append(sc)}
+function loadXlsx(cb){if(window.XLSX)return cb();const sc=document.createElement("script");sc.src="vendor/xlsx.full.min.js";sc.onload=cb;sc.onerror=()=>note("Excel konnte nicht geladen werden. Bitte als CSV (Semikolon-getrennt) speichern und erneut hochladen.");document.head.append(sc)}
 function whUpload(f){const r=new FileReader();if(/\.xlsx?$/i.test(f.name))loadXlsx(()=>{r.onload=()=>{try{const wb=XLSX.read(r.result,{type:"array"});whImport(XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]],{FS:";"}))}catch(e){note("Die Excel-Datei konnte nicht gelesen werden. Bitte als CSV speichern.")}};r.readAsArrayBuffer(f)});else{r.onload=()=>whImport(String(r.result));r.readAsText(f)}}
 
 function feiertage(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1,E=new Date(y,mo-1,da,12),r={},add=(x,n)=>{r[fd(x)]=n};
@@ -406,7 +406,7 @@ function renderAn(){const n=kwN(YEAR),now=new Date(),cw=anKw(fd(now));if(anW<0||
  const bars=Array.from({length:n},(_,i)=>{const w=i+1,v=["A","Z","R"].map(k=>sm(ev[k].filter(x=>{const q=anKw(x.d);return q.y===YEAR&&q.w===w}))),c=["A","Z","R"].map(k=>ev[k].filter(x=>{const q=anKw(x.d);return q.y===YEAR&&q.w===w}).length);
   return el("button",{class:"anc"+(w===anW?" on":"")+(cw.y===YEAR&&w===cw.w?" cw":""),title:"KW "+w+": Angebote "+c[0]+" ("+eur(v[0])+"), angenommen "+c[1]+" ("+eur(v[1])+"), Rechnungen "+c[2]+" ("+eur(v[2])+")",onclick:()=>go(w)},el("span",{class:"anb"},...v.map((x,k)=>el("i",{class:"b"+k,style:"height:"+Math.round(100*x/mx)+"%"}))),el("span",{class:"anx",textContent:w%2?w:""}))});
  $("ov").replaceChildren(
-  el("div",{class:"top"},el("span",{class:"mu",textContent:"Zeitraum:"}),el("button",{textContent:"‹",title:"Vorherige KW",onclick:()=>go(anW<=1?(anW===0?0:0):anW-1)}),sl,el("button",{textContent:"›",title:"Nächste KW",onclick:()=>go(anW===0?0:anW+1)}),nowBtn,el("span",{class:"mu",textContent:rng}),el("span",{style:"flex:1"}),el("button",{class:"p",textContent:"+ Angebot / Auftrag erfassen",onclick:()=>ordDlg(null)})),
+  el("div",{class:"top"},el("span",{class:"mu",textContent:"Zeitraum:"}),el("button",{textContent:"‹",title:"Vorherige KW",onclick:()=>go(anW<=1?(anW===0?0:0):anW-1)}),sl,(()=>{const ys=el("select",{title:"Jahr wählen",style:"width:auto"});for(let y=Math.min(new Date().getFullYear()-3,YEAR);y<=Math.max(new Date().getFullYear()+8,YEAR);y++)ys.append(el("option",{value:y,textContent:y}));ys.value=YEAR;ys.onchange=()=>{anW=-1;setYear(+ys.value)};return ys})(),el("button",{textContent:"›",title:"Nächste KW",onclick:()=>go(anW===0?0:anW+1)}),nowBtn,el("span",{class:"mu",textContent:rng}),el("span",{style:"flex:1"}),el("button",{class:"p",textContent:"+ Angebot / Auftrag erfassen",onclick:()=>ordDlg(null)})),
   el("div",{class:"ang"},tile("a1","Abgegebene Angebote",W.A,anW?"in KW "+anW:"im Jahr "+YEAR),tile("a2","Angenommene Angebote",W.Z,anW?"in KW "+anW:"im Jahr "+YEAR),tile("a3","Gestellte Rechnungen",W.R,anW?"in KW "+anW:"im Jahr "+YEAR)),
   noSum?el("div",{class:"mu",style:"margin:-4px 0 8px",textContent:noSum+" Eintrag/Einträge ohne Angebotssumme – bitte im Auftrag nachtragen, damit die Summen stimmen."}):"",
   el("div",{class:"an3"},
@@ -703,4 +703,20 @@ function ordDocs(o,isNew){
  const confirm2=d=>window.confirm("„"+d.name+"“ wirklich löschen?");
  zeichne();return box}
 
-window.KT_LEGACY={getS:()=>S,setS:v=>{S=v},load,render,note,ask,open,close,el,dlg,setMyUid:id=>{myUid=id},setView:v=>{view=v},setTdLock:v=>{tdLock=v},occ};
+// Jahreswechsel: Dauerpflege-Aufträge, die für das gewählte Jahr noch keine eigene
+// Verteilung haben, werden automatisch konfliktfrei verteilt (wie „Auto-Verteilung“).
+// Aufträge, an denen in diesem Jahr schon etwas erledigt/verschoben wurde, bleiben unberührt.
+const jahr0=j=>isR(j)?yrOf(j.von):yrOf(j.start);
+function autoJahr(){
+ const ids=new Set();
+ for(const j of S.jobs){
+  const j0=jahr0(j);
+  if(!(j0<YEAR))continue;                                   // eigenes Jahr oder später: nichts tun
+  if(isR(j)?(j.jys&&j.jys[YEAR]):(j.ys&&j.ys[YEAR]))continue; // schon verteilt
+  const p=yk(j);
+  if([S.moves,S.done,S.dur].some(o=>Object.keys(o||{}).some(k=>k.startsWith(p))))continue;
+  ids.add(j.id)}
+ if(!ids.size)return false;
+ schedule(ids);return true}
+
+window.KT_LEGACY={getS:()=>S,setS:v=>{S=v},load,render,note,ask,open,close,el,dlg,setMyUid:id=>{myUid=id},setView:v=>{view=v},setTdLock:v=>{tdLock=v},occ,autoJahr};
