@@ -362,7 +362,7 @@ function renderAu(){const day=o=>Math.max(0,Math.round((new Date()-new Date(o.ts
 
 const uAnspr=s=>s.kat==="chef"?null:(s.urlaub!=null?+s.urlaub:30);
 function urlaubGen(s){let n=0;for(let d=pd(YEAR+"-01-01");d.getFullYear()===YEAR;d=addD(d,1)){const ds=fd(d);if(FT[ds]||!((s.sw||SW0)[(d.getDay()+6)%7]>0))continue;if(S.abs.some(a=>a.k==="s:"+s.id&&a.typ==="Urlaub"&&absOn(a,ds)))n++}return n}
-function urlaubCard(){return el("div",{class:"card",style:"margin-top:10px"},el("h2",{textContent:"Urlaubskonto "+YEAR}),el("div",{class:"mu",textContent:"Gezählt werden nur Arbeitstage (ohne Wochenenden und gesetzliche Feiertage in Baden-Württemberg). Anspruch je Mitarbeiter einstellbar, Standard 30 Tage, Chef ohne Konto."}),el("table",{class:"tb"},el("tr",{},...["Mitarbeiter","Anspruch","Genommen","Rest",""].map(h=>el("th",{textContent:h}))),...S.staff.map(s=>{const a=uAnspr(s),g=urlaubGen(s),r=a==null?null:a-g;return el("tr",{},el("td",{},el("span",{class:"dot",style:"display:inline-block;margin-right:6px;background:"+s.color}),s.name+(s.kat==="chef"?" (Chef)":s.kat==="buero"?" (Büro)":"")),el("td",{textContent:a==null?"–":String(a)}),el("td",{textContent:String(g)}),el("td",{class:r!=null&&r<0?"neg":"",textContent:r==null?"–":String(r)}),el("td",{},el("button",{textContent:"Anspruch ändern",onclick:()=>staffDlg(s)})))})))}
+function urlaubCard(){return el("div",{class:"card",style:"margin-top:10px"},el("h2",{textContent:"Urlaubskonto "+YEAR}),el("div",{class:"mu",textContent:"Gezählt werden nur Arbeitstage (ohne Wochenenden und gesetzliche Feiertage in Baden-Württemberg). Anspruch je Mitarbeiter einstellbar, Standard 30 Tage, Chef ohne Konto."}),el("table",{class:"tb uk"},el("tr",{},...["Mitarbeiter","Anspruch","Genommen","Rest",""].map(h=>el("th",{textContent:h}))),...S.staff.map(s=>{const a=uAnspr(s),g=urlaubGen(s),r=a==null?null:a-g;return el("tr",{},el("td",{},el("div",{style:"display:flex;align-items:center;gap:8px"},el("span",{class:"dot",style:"margin:0;background:"+s.color}),el("span",{textContent:s.name+(s.kat==="chef"?" (Chef)":s.kat==="buero"?" (Büro)":"")}))),el("td",{textContent:a==null?"–":String(a)}),el("td",{textContent:String(g)}),el("td",{class:r!=null&&r<0?"neg":"",textContent:r==null?"–":String(r)}),el("td",{},el("button",{textContent:"Anspruch ändern",onclick:()=>staffDlg(s)})))})))}
 const openTd=o=>S.todos.filter(x=>x.oid===o.id&&!x.ok).map(x=>el("div",{class:"mu",textContent:"Offen: "+x.titel+" → "+((STF(x.ma)||{}).name||"?")}));
 let tdMe=null,tdLock=null;const tdFix=()=>{if(tdLock!==null)tdMe=tdLock||"-"};const tdSelF=s=>tdLock===null?s:el("b",{style:"color:var(--ac)",textContent:tdLock?((STF(tdLock)||{}).name||""):"Dein Login ist noch keinem Mitarbeiter zugeordnet (unter „Benutzer & Logins“ einstellen)."});
 let tdTab="o",tdQ="";
@@ -695,6 +695,7 @@ function ordDocs(o,isNew){
    el("div",{class:"row"},el("div",{style:"flex:1"},el("label",{textContent:"Ausführung von"}),fe("av","","date")),el("div",{style:"flex:1"},el("label",{textContent:"bis"}),fe("ab2","","date"))),
    el("label",{textContent:"Arbeitsstätte (Adresse der Baustelle)"}),fe("badr","z. B. Lindenstr. 4, 69124 Heidelberg"),
    el("label",{textContent:"Anschrift Auftraggeber (für den Arbeitsauftrag)"}),fe("kadr","Straße, PLZ Ort"),
+   el("div",{class:"row"},el("div",{style:"flex:1"},el("label",{textContent:"LV-Nummer (wird oben beim Auftrag eingetragen)"}),el("div",{style:"padding:8px 0;font-weight:600",textContent:o.lv||"– noch keine –"})),el("div",{style:"flex:1"},el("label",{textContent:"Auftragsnummer des Kunden (falls vorhanden)"}),fe("anr","nur wenn der Kunde eine vergibt"))),
    el("label",{textContent:"Auftrag (Text für den Arbeitsauftrag)"}),at,
    el("h2",{style:"margin:14px 0 4px",textContent:"LV und Dokumente"}),
    ...(docs.length?docs.map(zeile):[el("div",{class:"mu",style:"padding:6px 0",textContent:"Noch keine Dateien."})]),
@@ -712,11 +713,11 @@ function ordDocs(o,isNew){
    o.lvpos=pos;save();lvMsg=still?"":pos.length+" Positionen aus dem LV übernommen.";zeichne()}
   catch(e){console.error(e);melde("Das LV konnte nicht gelesen werden: "+e.message)}}
  if(!isNew)Promise.all(["baustellentagebuch","arbeitsauftraege"].map(t=>KT.sb.from(t).select("id,data").eq("data->>oid",o.id))).then(([tb,aa])=>{
-  const tl=(tb.data||[]).map(r=>r.data).sort((a,b)=>a.datum<b.datum?1:-1),al=(aa.data||[]).map(r=>r.data).sort((a,b)=>(a.datum||"")<(b.datum||"")?1:-1);
+  const tl=(tb.data||[]).map(r=>r.data).sort((a,b)=>a.datum<b.datum?1:-1),al=(aa.data||[]).map(r=>Object.assign({id:r.id},r.data)).sort((a,b)=>(a.datum||"")<(b.datum||"")?1:-1);
   const lnk=(pfad,txt)=>{const a=el("a",{target:"_blank",rel:"noopener",textContent:txt,style:"margin-right:10px"});KT.dateiLink("baustelle",pfad).then(u=>a.href=u).catch(()=>{});return a};
   berichte.className="";
   berichte.replaceChildren(
-   ...al.map(a=>el("div",{class:"lg"},el("div",{style:"flex:1"},el("div",{style:"font-weight:600",textContent:"Arbeitsauftrag "+fdt(a.datum||"")+(a.signiert_am?" · unterschrieben":" · Entwurf")}),el("div",{class:"mu",textContent:[a.teamName,a.abgeschlossen===true?"Arbeiten abgeschlossen":a.abgeschlossen===false?"nicht abgeschlossen":"",a.kunde_name?"Unterschrift: "+a.kunde_name:""].filter(Boolean).join(" · ")})),a.pdf?lnk(a.pdf,"PDF öffnen"):"")),
+   ...al.map(a=>el("div",{class:"lg"},el("div",{style:"flex:1"},el("div",{style:"font-weight:600",textContent:"Arbeitsauftrag "+fdt(a.datum||"")+(a.signiert_am?" · unterschrieben":" · Entwurf")+(a.buero_bearbeitet?" · vom Büro bearbeitet":"")}),el("div",{class:"mu",textContent:[a.teamName,a.abgeschlossen===true?"Arbeiten abgeschlossen":a.abgeschlossen===false?"nicht abgeschlossen":"",a.kunde_name?"Unterschrift: "+a.kunde_name:"",a.sonder?"mit Sonderleistungen":""].filter(Boolean).join(" · ")}),el("div",{},...aaPdfLinks(a,lnk))),el("button",{textContent:"✏️ Bearbeiten",onclick:()=>aaBearbeiten(a,()=>ordDlg(o,4))}))),
    ...tl.map(t=>el("div",{class:"lg"},el("div",{style:"flex:1"},el("div",{style:"font-weight:600",textContent:"Tagesbericht "+fdt(t.datum)+" · "+(t.teamName||"")}),el("div",{class:"mu",textContent:[t.wetter,(t.leute||[]).map(x=>x.name+" "+x.std+" Std.").join(", ")].filter(Boolean).join(" · ")}),t.arbeiten?nt(t.arbeiten):"",el("div",{},...(t.fotos||[]).map((f,i)=>lnk(f,"Foto "+(i+1))))))),
    ...(tl.length||al.length?[]:[el("div",{class:"mu",textContent:"Noch keine Tagesberichte oder Arbeitsaufträge."})]))}).catch(()=>{berichte.textContent="Konnte nicht geladen werden."});
  const confirm2=d=>window.confirm("„"+d.name+"“ wirklich löschen?");
@@ -780,12 +781,12 @@ function renderTr(){
   .sort((a,b)=>(a.datum||"")<(b.datum||"")?1:-1);
  const ts=el("select",{style:"width:auto"},el("option",{value:"alle",textContent:"Alle Teams"}),...teams.map(t=>el("option",{value:t,textContent:t})));ts.value=trT;ts.onchange=()=>{trT=ts.value;render()};
  const zeile=x=>{const o=S.orders.find(z=>z.id===x.oid);
-  const titel=x.art==="aa"?"✍️ Arbeitsauftrag"+(x.signiert_am?" · unterschrieben":" · Entwurf (noch nicht unterschrieben)"):"📓 Tagesbericht",
+  const titel=x.art==="aa"?"✍️ Arbeitsauftrag"+(x.signiert_am?" · unterschrieben":" · Entwurf (noch nicht unterschrieben)")+(x.buero_bearbeitet?" · vom Büro bearbeitet":"")+(x.sonder?" · mit Sonderleistungen":""):"📓 Tagesbericht",
    info=x.art==="aa"?[x.teamName,x.abgeschlossen===true?"Arbeiten abgeschlossen":x.abgeschlossen===false?"nicht abgeschlossen":"",x.kunde_name?"Unterschrift: "+x.kunde_name:""]:[x.teamName,x.wetter,(x.leute||[]).map(m=>m.name).join(", "),(x.fotos||[]).length?(x.fotos.length+" Foto(s)"):""];
   return el("div",{class:"lg",style:"align-items:flex-start"},el("div",{style:"min-width:92px;font-weight:600",textContent:x.datum?fdt(x.datum):"–"}),
    el("div",{style:"flex:1;min-width:0"},el("div",{style:"font-weight:600",textContent:titel+" · "+kunde(x)+(x.lv?" · LV "+x.lv:"")}),el("div",{class:"mu",textContent:info.filter(Boolean).join(" · ")}),
     x.arbeiten?el("div",{class:"nt",style:"margin-top:4px;white-space:pre-wrap;max-height:4.5em;overflow:hidden",textContent:x.arbeiten}):"",
-    el("div",{style:"margin-top:4px"},x.pdf?trLink(x.pdf,"PDF öffnen"):"",...(x.fotos||[]).map((f,i)=>trLink(f,"Foto "+(i+1))),x.art==="tb"?el("a",{href:"#",style:"margin-right:12px",textContent:"Ansehen / drucken",onclick:e=>{e.preventDefault();trTagesbericht(x,kunde(x))}}):"")),
+    el("div",{style:"margin-top:4px"},...(x.art==="aa"?aaPdfLinks(x,trLink):[]),x.art==="aa"?el("a",{href:"#",style:"margin-right:12px",textContent:"✏️ Bearbeiten",onclick:e=>{e.preventDefault();aaBearbeiten(x,()=>render())}}):"",...(x.fotos||[]).map((f,i)=>trLink(f,"Foto "+(i+1))),x.art==="tb"?el("a",{href:"#",style:"margin-right:12px",textContent:"Ansehen / drucken",onclick:e=>{e.preventDefault();trTagesbericht(x,kunde(x))}}):"")),
    o?el("button",{textContent:"Auftrag",onclick:()=>ordDlg(o,4)}):"")};
  $("ov").replaceChildren(
   el("div",{class:"top"},el("input",{type:"search",placeholder:"Suchen (Kunde, LV, Text) …",value:trQ,style:"min-width:240px",oninput:e=>{trQ=e.target.value;const p=e.target.selectionStart;render();const n=document.querySelector("#ov input[type=search]");if(n){n.focus();n.setSelectionRange(p,p)}}}),ts,el("span",{style:"flex:1"}),
@@ -804,5 +805,45 @@ function trTagesbericht(x,kd){
   ...z("Ausgeführte Arbeiten",x.arbeiten),...z("Material",x.material),...z("Bemerkungen",x.bemerkung),
   (x.fotos||[]).length?el("label",{textContent:"Fotos"}):"",fotos,
   el("div",{class:"row",style:"margin-top:12px"},el("button",{textContent:"Schließen",onclick:close})))}
+// --- Arbeitsauftrag im Büro nachträglich bearbeiten ---------------------------
+// Unterschriften bleiben unverändert. Bei unterschriebenen Aufträgen bleibt das Original-PDF erhalten,
+// das Büro-PDF wird neu erzeugt, als „nachträglich vom Büro bearbeitet“ gekennzeichnet und beim Auftrag abgelegt.
+function aaPdfLinks(x,lnk){return [x.pdf_buero?aaBueroLink(x.pdf_buero,"PDF (Büro-Fassung)"):"",x.pdf?lnk(x.pdf,x.pdf_buero?"Original-PDF":"PDF öffnen"):""]}
+function aaBueroLink(pfad,txt){const a=el("a",{target:"_blank",rel:"noopener",textContent:txt,style:"margin-right:12px;opacity:.5;pointer-events:none"});KT.dateiLink("auftraege",pfad).then(u=>{a.href=u;a.style.opacity="";a.style.pointerEvents=""}).catch(()=>{a.textContent=txt+" (nicht gefunden)"});return a}
+function aaBearbeiten(x0,danach){
+ const x=JSON.parse(JSON.stringify(x0)),id=x.id;delete x.art;delete x.id;
+ x.material=x.material||[];x.zeiten=x.zeiten||[];x.leist=x.leist||[];
+ const inp=(o,k,ph,typ,st)=>el("input",{type:typ||"text",value:o[k]||"",placeholder:ph||"",style:st||"",oninput:e=>{o[k]=e.target.value}});
+ const ta=(k,rows,ph)=>el("textarea",{rows,value:x[k]||"",placeholder:ph||"",oninput:e=>{x[k]=e.target.value}});
+ const liste=(arr,felder,neu)=>{const box=el("div",{});const z=()=>box.replaceChildren(...arr.map((r,i)=>el("div",{class:"row",style:"gap:6px;margin-bottom:4px;align-items:center"},...felder.map(([k,ph,typ,w])=>el("div",{style:w?"flex:0 0 "+w:"flex:1"},inp(r,k,ph,typ))),el("button",{textContent:"✕",title:"Zeile entfernen",onclick:()=>{arr.splice(i,1);z()}}))),el("button",{textContent:"+ Zeile",onclick:()=>{arr.push(neu());z()}}));z();return box};
+ const ab=el("select",{style:"width:auto"},el("option",{value:"",textContent:"– nicht angegeben –"}),el("option",{value:"j",textContent:"Arbeiten abgeschlossen"}),el("option",{value:"n",textContent:"Arbeiten nicht abgeschlossen"}));
+ ab.value=x.abgeschlossen===true?"j":x.abgeschlossen===false?"n":"";ab.onchange=()=>{x.abgeschlossen=ab.value==="j"?true:ab.value==="n"?false:null};
+ const msg=el("div",{style:"font-weight:600;margin-top:8px"});
+ const knopf=el("button",{class:"p",textContent:x.signiert_am?"Speichern und neues PDF erzeugen":"Speichern",onclick:async()=>{
+  knopf.disabled=true;msg.textContent="Wird gespeichert …";
+  try{x.buero_bearbeitet={am:new Date().toISOString(),von:KT.ich||""};
+   x.material=x.material.filter(m=>m.menge||m.bez);x.leist=x.leist.filter(p=>p.nr||p.text);
+   if(x.signiert_am){const blob=KT.aaPDF(x);const f=new File([blob],"Arbeitsauftrag_"+(x.datum||"")+"_"+id+"_bearbeitet.pdf",{type:"application/pdf"});
+    const alt=x.pdf_buero;x.pdf_buero=await KT.auftragDatei(f,x.oid);if(alt)KT.dateiLoeschen("auftraege",alt).catch(()=>{})}
+   const {error}=await KT.sb.from("arbeitsauftraege").update({data:x}).eq("id",id);if(error)throw error;
+   Object.assign(x0,x);close();note("Arbeitsauftrag gespeichert"+(x.signiert_am?", neues PDF erzeugt.":"."));danach&&danach()}
+  catch(e){console.error(e);msg.textContent="Speichern hat nicht geklappt: "+(e.message||e);knopf.disabled=false}}});
+ const kd=(S.orders.find(o=>o.id===x.oid)||{});
+ open(el("h2",{textContent:"Arbeitsauftrag bearbeiten · "+(kd.kunde||kd.name||x.ag_name||"")}),
+  x.signiert_am?el("div",{style:"background:#fff4d6;border:1px solid #e0b84a;border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:13px",textContent:"Der Kunde hat am "+new Date(x.signiert_am).toLocaleString("de-DE")+" unterschrieben. Änderungen danach nur in Absprache mit dem Kunden. Die Unterschriften werden nicht verändert, das Original-PDF bleibt erhalten. Das neue PDF wird als „nachträglich vom Büro bearbeitet“ gekennzeichnet."}):"",
+  x.buero_bearbeitet?el("div",{class:"mu",textContent:"Zuletzt vom Büro bearbeitet am "+new Date(x.buero_bearbeitet.am).toLocaleString("de-DE")+(x.buero_bearbeitet.von?" von "+x.buero_bearbeitet.von:"")}):"",
+  el("div",{class:"row"},el("div",{style:"flex:1"},el("label",{textContent:"Auftraggeber"}),inp(x,"ag_name","Name"),inp(x,"ag_str","Straße"),inp(x,"ag_ort","PLZ / Ort")),
+   el("div",{style:"flex:1"},el("label",{textContent:"Arbeitsstätte"}),inp(x,"as_name","Name / Objekt"),inp(x,"as_str","Straße"),inp(x,"as_ort","PLZ / Ort"))),
+  el("div",{class:"row"},el("div",{style:"flex:1"},el("label",{textContent:"Datum"}),inp(x,"datum","","date")),el("div",{style:"flex:1"},el("label",{textContent:"LV-Nr."}),inp(x,"lv")),el("div",{style:"flex:1"},el("label",{textContent:"Auftrags-Nr. (Kunde)"}),inp(x,"anr"))),
+  el("label",{textContent:"Auftrag"}),ta("auftrag",3),
+  el("label",{textContent:"Ausgeführte LV-Positionen (Pos. · Kurztext · Menge · Einheit)"}),liste(x.leist,[["nr","Pos.","","110px"],["text","Kurztext"],["menge","Menge","","90px"],["einh","Einh.","","70px"]],()=>({nr:"",text:"",menge:"",einh:""})),
+  el("label",{textContent:"Weitere ausgeführte Arbeiten"}),ta("arbeiten",4),
+  el("label",{textContent:"Material (Menge · Bezeichnung)"}),liste(x.material,[["menge","Menge","","110px"],["bez","Bezeichnung / Art.-Nr."]],()=>({menge:"",bez:""})),
+  el("label",{textContent:"Arbeitszeit (Name · Datum · Beginn · Ende · Fahrt/Rüst Std. · Pausen Std.)"}),liste(x.zeiten,[["name","Name"],["datum","","date","150px"],["beginn","","time","110px"],["ende","","time","110px"],["fahrt","Fahrt","","70px"],["pause","Pause","","70px"]],()=>({name:"",datum:x.datum||"",beginn:"07:00",ende:"16:00",fahrt:"",pause:"0,5"})),
+  el("label",{textContent:"Maschineneinsatz"}),ta("maschinen",2),el("label",{textContent:"Bemerkungen / Vorkommnisse / Sonstiges"}),ta("bemerkung",2),
+  el("label",{textContent:"Sonderleistungen"+(x.sig_sonder?" (vom Kunden gesondert unterschrieben)":"")}),ta("sonder",3),
+  el("div",{style:"margin-top:8px"},ab),msg,
+  el("div",{class:"row",style:"margin-top:12px"},el("button",{textContent:"Abbrechen",onclick:close}),knopf))
+ dlg.style.maxWidth="920px";dlg.addEventListener("close",()=>{dlg.style.maxWidth=""},{once:true})}
 
 window.KT_LEGACY={getS:()=>S,setS:v=>{S=v},load,render,note,ask,open,close,el,dlg,setMyUid:id=>{myUid=id},setView:v=>{view=v},setTdLock:v=>{tdLock=v},occ,autoJahr,lvImport,tdAufraeumen};
