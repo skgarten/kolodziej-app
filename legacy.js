@@ -780,9 +780,10 @@ function renderTr(){
  const F=L.filter(x=>(trF==="alle"||x.art===trF||(trF==="offen"&&x.art==="aa"&&!x.signiert_am))&&(trT==="alle"||x.teamName===trT)&&(!q||(kunde(x)+" "+(x.lv||"")+" "+(x.arbeiten||"")).toLowerCase().includes(q)))
   .sort((a,b)=>(a.datum||"")<(b.datum||"")?1:-1);
  const ts=el("select",{style:"width:auto"},el("option",{value:"alle",textContent:"Alle Teams"}),...teams.map(t=>el("option",{value:t,textContent:t})));ts.value=trT;ts.onchange=()=>{trT=ts.value;render()};
- const zeile=x=>{const o=S.orders.find(z=>z.id===x.oid);
+ const imAa=new Map();L.filter(y=>y.art==="aa").forEach(y=>(y.tb_ids||[]).forEach(i=>imAa.set(i,y)));
+ const zeile=x=>{const o=S.orders.find(z=>z.id===x.oid),ia=x.art==="tb"?imAa.get(x.id):null;
   const titel=x.art==="aa"?"✍️ Arbeitsauftrag"+(x.signiert_am?" · unterschrieben":" · Entwurf (noch nicht unterschrieben)")+(x.buero_bearbeitet?" · vom Büro bearbeitet":"")+(x.sonder?" · mit Sonderleistungen":""):"📓 Tagesbericht",
-   info=x.art==="aa"?[x.teamName,x.abgeschlossen===true?"Arbeiten abgeschlossen":x.abgeschlossen===false?"nicht abgeschlossen":"",x.kunde_name?"Unterschrift: "+x.kunde_name:""]:[x.teamName,x.wetter,(x.leute||[]).map(m=>m.name).join(", "),(x.fotos||[]).length?(x.fotos.length+" Foto(s)"):""];
+   info=x.art==="aa"?[x.teamName,x.abgeschlossen===true?"Arbeiten abgeschlossen":x.abgeschlossen===false?"nicht abgeschlossen":"",x.kunde_name?"Unterschrift: "+x.kunde_name:""]:[x.teamName,x.wetter,(x.leute||[]).map(m=>m.name).join(", "),(x.fotos||[]).length?(x.fotos.length+" Foto(s)"):"",ia?"✓ im Arbeitsauftrag vom "+fdt(ia.datum||""):"noch in keinem Arbeitsauftrag"];
   return el("div",{class:"lg",style:"align-items:flex-start"},el("div",{style:"min-width:92px;font-weight:600",textContent:x.datum?fdt(x.datum):"–"}),
    el("div",{style:"flex:1;min-width:0"},el("div",{style:"font-weight:600",textContent:titel+" · "+kunde(x)+(x.lv?" · LV "+x.lv:"")}),el("div",{class:"mu",textContent:info.filter(Boolean).join(" · ")}),
     x.arbeiten?el("div",{class:"nt",style:"margin-top:4px;white-space:pre-wrap;max-height:4.5em;overflow:hidden",textContent:x.arbeiten}):"",
@@ -839,7 +840,7 @@ function aaBearbeiten(x0,danach){
   el("label",{textContent:"Ausgeführte LV-Positionen (Pos. · Kurztext · Menge · Einheit)"}),liste(x.leist,[["nr","Pos.","","110px"],["text","Kurztext"],["menge","Menge","","90px"],["einh","Einh.","","70px"]],()=>({nr:"",text:"",menge:"",einh:""})),
   el("label",{textContent:"Weitere ausgeführte Arbeiten"}),ta("arbeiten",4),
   el("label",{textContent:"Material (Menge · Bezeichnung)"}),liste(x.material,[["menge","Menge","","110px"],["bez","Bezeichnung / Art.-Nr."]],()=>({menge:"",bez:""})),
-  el("label",{textContent:"Arbeitszeit (Name · Datum · Beginn · Ende · Fahrt/Rüst Std. · Pausen Std.)"}),liste(x.zeiten,[["name","Name"],["datum","","date","150px"],["beginn","","time","110px"],["ende","","time","110px"],["fahrt","Fahrt","","70px"],["pause","Pause","","70px"]],()=>({name:"",datum:x.datum||"",beginn:"07:00",ende:"16:00",fahrt:"",pause:"0,5"})),
+  el("label",{textContent:"Arbeitszeit (Name · Datum · Beginn · Ende · oder Stunden ohne Uhrzeit · Fahrt/Rüst Std. · Pausen Std.)"}),liste(x.zeiten,[["name","Name"],["datum","","date","150px"],["beginn","","time","110px"],["ende","","time","110px"],["std","oder Std.","","80px"],["fahrt","Fahrt","","70px"],["pause","Pause","","70px"]],()=>({name:"",datum:x.datum||"",beginn:"07:00",ende:"16:00",fahrt:"",pause:"0,5"})),
   el("label",{textContent:"Maschineneinsatz"}),ta("maschinen",2),el("label",{textContent:"Bemerkungen / Vorkommnisse / Sonstiges"}),ta("bemerkung",2),
   el("label",{textContent:"Sonderleistungen"+(x.sig_sonder?" (vom Kunden gesondert unterschrieben)":"")}),ta("sonder",3),
   el("div",{style:"margin-top:8px"},ab),msg,
