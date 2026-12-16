@@ -692,6 +692,7 @@ function ordDocs(o,isNew){
   box.replaceChildren(
    el("div",{class:"mu",textContent:"Hier ordnet ihr den Auftrag einem oder mehreren Teams zu und legt das LV aus DATAflor ab (am besten als PDF). Die Teams sehen die Baustelle dann auf dem Tablet, mit LV, Baustellentagebuch und Arbeitsauftrag."}),
    el("h2",{style:"margin:10px 0 4px",textContent:"Teams auf dieser Baustelle"}),tb,
+   el("label",{textContent:"Was sehen die Teams auf dem Tablet?"}),(()=>{const f=el("select",{onchange:()=>{o.formulare=f.value;save()}},el("option",{value:"beide",textContent:"Baustellentagebuch und Arbeitsauftrag (mehrtägige Baustelle)"}),el("option",{value:"aa",textContent:"Nur Arbeitsauftrag (kurzer Einsatz oder zum Abschluss, wird aus den Tagesberichten vorausgefüllt)"}),el("option",{value:"tb",textContent:"Nur Baustellentagebuch (während der Baustelle, zum Abschluss auf Arbeitsauftrag umstellen)"}));f.value=o.formulare||"beide";return f})(),
    el("div",{class:"row"},el("div",{style:"flex:1"},el("label",{textContent:"Ausführung von"}),fe("av","","date")),el("div",{style:"flex:1"},el("label",{textContent:"bis"}),fe("ab2","","date"))),
    el("label",{textContent:"Arbeitsstätte (Adresse der Baustelle)"}),fe("badr","z. B. Lindenstr. 4, 69124 Heidelberg"),
    el("label",{textContent:"Anschrift Auftraggeber (für den Arbeitsauftrag)"}),fe("kadr","Straße, PLZ Ort"),
@@ -802,7 +803,7 @@ function trTagesbericht(x,kd){
  open(el("h2",{textContent:"Tagesbericht "+(x.datum?fdt(x.datum):"")+" · "+kd}),
   el("div",{class:"mu",textContent:[x.teamName,x.lv?"LV "+x.lv:"",x.wetter,x.temp!==""&&x.temp!=null?x.temp+" °C":""].filter(Boolean).join(" · ")}),
   ...z("Mitarbeiter und Stunden",(x.leute||[]).map(m=>m.name+": "+String(m.std).replace(".",",")+" Std.").join("\n")),
-  ...z("LV-Positionen",(x.leist||[]).map(p=>p.nr+" "+p.text+(p.menge?" – "+p.menge+" "+(p.einh||""):"")).join("\n")),
+  ...z("LV-Positionen",(x.leist||[]).map(p=>p.nr+" "+p.text+(p.menge?" – "+p.menge+" "+(p.einh||""):"")+(p.std?" – "+p.std+" Std.":"")).join("\n")),
   ...z("Ausgeführte Arbeiten",x.arbeiten),...z("Material",x.material),...z("Bemerkungen",x.bemerkung),
   (x.fotos||[]).length?el("label",{textContent:"Fotos"}):"",fotos,
   el("div",{class:"row",style:"margin-top:12px"},el("button",{textContent:"Schließen",onclick:close})))}
@@ -837,7 +838,7 @@ function aaBearbeiten(x0,danach){
    el("div",{style:"flex:1"},el("label",{textContent:"Arbeitsstätte"}),inp(x,"as_name","Name / Objekt"),inp(x,"as_str","Straße"),inp(x,"as_ort","PLZ / Ort"))),
   el("div",{class:"row"},el("div",{style:"flex:1"},el("label",{textContent:"Datum"}),inp(x,"datum","","date")),el("div",{style:"flex:1"},el("label",{textContent:"LV-Nr."}),inp(x,"lv")),el("div",{style:"flex:1"},el("label",{textContent:"Auftrags-Nr. (Kunde)"}),inp(x,"anr"))),
   el("label",{textContent:"Auftrag"}),ta("auftrag",3),
-  el("label",{textContent:"Ausgeführte LV-Positionen (Pos. · Kurztext · Menge · Einheit)"}),liste(x.leist,[["nr","Pos.","","110px"],["text","Kurztext"],["menge","Menge","","90px"],["einh","Einh.","","70px"]],()=>({nr:"",text:"",menge:"",einh:""})),
+  el("label",{textContent:"Ausgeführte LV-Positionen (Pos. · Kurztext · Menge · Einheit · Std.)"}),liste(x.leist,[["nr","Pos.","","110px"],["text","Kurztext"],["menge","Menge","","90px"],["einh","Einh.","","70px"],["std","Std.","","70px"]],()=>({nr:"",text:"",menge:"",einh:""})),
   el("label",{textContent:"Weitere ausgeführte Arbeiten"}),ta("arbeiten",4),
   el("label",{textContent:"Material (Menge · Bezeichnung)"}),liste(x.material,[["menge","Menge","","110px"],["bez","Bezeichnung / Art.-Nr."]],()=>({menge:"",bez:""})),
   el("label",{textContent:"Arbeitszeit (Name · Datum · Beginn · Ende · oder Stunden ohne Uhrzeit · Fahrt/Rüst Std. · Pausen Std.)"}),liste(x.zeiten,[["name","Name"],["datum","","date","150px"],["beginn","","time","110px"],["ende","","time","110px"],["std","oder Std.","","80px"],["fahrt","Fahrt","","70px"],["pause","Pause","","70px"]],()=>({name:"",datum:x.datum||"",beginn:"07:00",ende:"16:00",fahrt:"",pause:"0,5"})),
