@@ -722,8 +722,7 @@ function ordDocs(o,isNew){
    ...tl.map(t=>el("div",{class:"lg"},el("div",{style:"flex:1"},el("div",{style:"font-weight:600",textContent:"Tagesbericht "+fdt(t.datum)+" · "+(t.teamName||"")+(t.buero_erfasst?" · im Büro nachgetragen":"")}),el("div",{class:"mu",textContent:[t.wetter,(t.leute||[]).map(x=>x.name+" "+x.std+" Std.").join(", ")].filter(Boolean).join(" · ")}),t.arbeiten?nt(t.arbeiten):"",el("div",{},...(t.fotos||[]).map((f,i)=>lnk(f,"Foto "+(i+1))))))),
    ...(tl.length||al.length?[]:[el("div",{class:"mu",textContent:"Noch keine Tagesberichte oder Arbeitsaufträge."})]),
    el("div",{class:"row",style:"margin-top:8px;flex-wrap:wrap"},tl.length?el("button",{class:"p",textContent:"📄 Arbeitsauftrag aus Tagesberichten erstellen",onclick:()=>aaAusTb(o,()=>ordDlg(o,4))}):"",
-    el("button",{textContent:"+ Papier-Tagesbericht nachtragen",onclick:()=>tbNachtragen(o,()=>ordDlg(o,4))}),
-    el("button",{textContent:"📝 Arbeitsauftrag direkt ausfüllen",onclick:()=>aaAusTb(o,()=>ordDlg(o,4),true)})))}).catch(()=>{berichte.textContent="Konnte nicht geladen werden."});
+    el("button",{textContent:"+ Papier-Tagesbericht nachtragen",onclick:()=>tbNachtragen(o,()=>ordDlg(o,4))})))}).catch(()=>{berichte.textContent="Konnte nicht geladen werden."});
  const confirm2=d=>window.confirm("„"+d.name+"“ wirklich löschen?");
  zeichne();return box}
 
