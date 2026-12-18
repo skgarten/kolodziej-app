@@ -719,7 +719,7 @@ function ordDocs(o,isNew){
   berichte.className="";
   berichte.replaceChildren(
    ...al.map(a=>el("div",{class:"lg"},el("div",{style:"flex:1"},el("div",{style:"font-weight:600",textContent:"Arbeitsauftrag "+fdt(a.datum||"")+(a.signiert_am?" · unterschrieben":" · Entwurf")+(a.buero_bearbeitet?" · vom Büro bearbeitet":"")}),el("div",{class:"mu",textContent:[a.teamName,a.abgeschlossen===true?"Arbeiten abgeschlossen":a.abgeschlossen===false?"nicht abgeschlossen":"",a.kunde_name?"Unterschrift: "+a.kunde_name:"",a.sonder?"mit Sonderleistungen":""].filter(Boolean).join(" · ")}),el("div",{},...aaPdfLinks(a,lnk))),el("button",{textContent:"✏️ Bearbeiten",onclick:()=>aaBearbeiten(a,()=>ordDlg(o,4))}))),
-   ...tl.map(t=>el("div",{class:"lg"},el("div",{style:"flex:1"},el("div",{style:"font-weight:600",textContent:"Tagesbericht "+fdt(t.datum)+" · "+(t.teamName||"")+(t.buero_erfasst?" · im Büro nachgetragen":"")}),el("div",{class:"mu",textContent:[t.wetter,(t.leute||[]).map(x=>x.name+" "+x.std+" Std.").join(", ")].filter(Boolean).join(" · ")}),t.arbeiten?nt(t.arbeiten):"",el("div",{},...(t.fotos||[]).map((f,i)=>lnk(f,"Foto "+(i+1))))))),
+   ...tl.map(t=>el("div",{class:"lg"},el("div",{style:"flex:1"},el("div",{style:"font-weight:600",textContent:"Tagesbericht "+fdt(t.datum)+" · "+(t.teamName||"")+(t.buero_erfasst?" · im Büro nachgetragen":"")}),el("div",{class:"mu",textContent:[t.wetter,KT.normForm({...t}).zeiten.map(x=>x.name).join(", ")].filter(Boolean).join(" · ")}),t.arbeiten?nt(t.arbeiten):"",el("div",{},...(t.fotos||[]).map((f,i)=>lnk(f,"Foto "+(i+1))))))),
    ...(tl.length||al.length?[]:[el("div",{class:"mu",textContent:"Noch keine Tagesberichte oder Arbeitsaufträge."})]),
    el("div",{class:"row",style:"margin-top:8px;flex-wrap:wrap"},tl.length?el("button",{class:"p",textContent:"📄 Arbeitsauftrag aus Tagesberichten erstellen",onclick:()=>aaAusTb(o,()=>ordDlg(o,4))}):"",
     el("button",{textContent:"+ Papier-Tagesbericht nachtragen",onclick:()=>tbNachtragen(o,()=>ordDlg(o,4))})))}).catch(()=>{berichte.textContent="Konnte nicht geladen werden."});
@@ -786,7 +786,7 @@ function renderTr(){
  const imAa=new Map();L.filter(y=>y.art==="aa").forEach(y=>(y.tb_ids||[]).forEach(i=>imAa.set(i,y)));
  const zeile=x=>{const o=S.orders.find(z=>z.id===x.oid),ia=x.art==="tb"?imAa.get(x.id):null;
   const titel=x.art==="aa"?"✍️ Arbeitsauftrag"+(x.signiert_am?" · unterschrieben":" · Entwurf (noch nicht unterschrieben)")+(x.buero_bearbeitet?" · vom Büro bearbeitet":"")+(x.sonder?" · mit Sonderleistungen":""):"📓 Tagesbericht",
-   info=x.art==="aa"?[x.teamName,x.abgeschlossen===true?"Arbeiten abgeschlossen":x.abgeschlossen===false?"nicht abgeschlossen":"",x.kunde_name?"Unterschrift: "+x.kunde_name:""]:[x.teamName,x.wetter,(x.leute||[]).map(m=>m.name).join(", "),(x.fotos||[]).length?(x.fotos.length+" Foto(s)"):"",ia?"✓ im Arbeitsauftrag vom "+fdt(ia.datum||""):"noch in keinem Arbeitsauftrag",x.buero_erfasst?"im Büro nachgetragen":""];
+   info=x.art==="aa"?[x.teamName,x.abgeschlossen===true?"Arbeiten abgeschlossen":x.abgeschlossen===false?"nicht abgeschlossen":"",x.kunde_name?"Unterschrift: "+x.kunde_name:""]:[x.teamName,x.wetter,KT.normForm({...x}).zeiten.map(m=>m.name).join(", "),(x.fotos||[]).length?(x.fotos.length+" Foto(s)"):"",ia?"✓ im Arbeitsauftrag vom "+fdt(ia.datum||""):"noch in keinem Arbeitsauftrag",x.buero_erfasst?"im Büro nachgetragen":""];
   return el("div",{class:"lg",style:"align-items:flex-start"},el("div",{style:"min-width:92px;font-weight:600",textContent:x.datum?fdt(x.datum):"–"}),
    el("div",{style:"flex:1;min-width:0"},el("div",{style:"font-weight:600",textContent:titel+" · "+kunde(x)+(x.lv?" · LV "+x.lv:"")}),el("div",{class:"mu",textContent:info.filter(Boolean).join(" · ")}),
     x.arbeiten?el("div",{class:"nt",style:"margin-top:4px;white-space:pre-wrap;max-height:4.5em;overflow:hidden",textContent:x.arbeiten}):"",
@@ -799,16 +799,48 @@ function renderTr(){
   el("div",{class:"mu",style:"margin:0 0 8px",textContent:"Hier landet alles, was die Teams auf dem Tablet ausfüllen: Tagesberichte (Baustellentagebuch) und Arbeitsaufträge mit Unterschrift. Zu jedem Auftrag findet ihr dieselben Berichte auch im Auftrag unter „Teams & LV“."}),
   el("div",{class:"card"},...(trLaedt&&!trDaten?[el("div",{class:"mu",textContent:"Wird geladen …"})]:F.length?F.map(zeile):[el("div",{class:"mu",style:"padding:8px 0",textContent:"Noch keine Berichte von den Teams."})])))}
 function trTagesbericht(x,kd){
+ const n=KT.normForm(JSON.parse(JSON.stringify(x))),o=S.orders.find(q=>q.id===x.oid)||{};
  const fotos=el("div",{style:"display:flex;flex-wrap:wrap;gap:8px;margin-top:6px"});
  (x.fotos||[]).forEach(f=>KT.dateiLink("baustelle",f).then(u=>fotos.append(el("a",{href:u,target:"_blank",rel:"noopener"},el("img",{src:u,style:"width:150px;height:110px;object-fit:cover;border-radius:6px"})))).catch(()=>{}));
  const z=(k,v)=>v?[el("label",{textContent:k}),el("div",{style:"white-space:pre-wrap",textContent:v})]:[];
+ const zl=(l,f)=>l.map(f).join("\n");
  open(el("h2",{textContent:"Tagesbericht "+(x.datum?fdt(x.datum):"")+" · "+kd}),
-  el("div",{class:"mu",textContent:[x.teamName,x.lv?"LV "+x.lv:"",x.wetter,x.temp!==""&&x.temp!=null?x.temp+" °C":""].filter(Boolean).join(" · ")}),
-  ...z("Mitarbeiter und Stunden",(x.leute||[]).map(m=>m.name+": "+String(m.std).replace(".",",")+" Std.").join("\n")),
-  ...z("LV-Positionen",(x.leist||[]).map(p=>p.nr+" "+p.text+(p.menge?" – "+p.menge+" "+(p.einh||""):"")+(p.std?" – "+p.std+" Std.":"")).join("\n")),
-  ...z("Ausgeführte Arbeiten",x.arbeiten),...z("Material",x.material),...z("Bemerkungen",x.bemerkung),
+  el("div",{class:"mu",textContent:[x.teamName,o.lv?"LV "+o.lv:"",x.wetter,x.temp!==""&&x.temp!=null?x.temp+" °C":"",x.buero_erfasst?"im Büro nachgetragen":""].filter(Boolean).join(" · ")}),
+  ...z("1 · LV-Positionen",zl(n.leist,p=>p.nr+" "+p.text+(p.menge?" – "+p.menge+" "+(p.einh||""):"")+(p.std?" – "+p.std+" Std.":""))),...z("Weitere Arbeiten",n.arbeiten),
+  ...z("2 · Arbeitszeit",zl(n.zeiten,r=>r.name+": "+(r.beginn?r.beginn+"–"+(r.ende||"")+" Uhr, ":"")+String(r.std||"").replace(".",",")+(r.std?" Std.":""))),
+  ...z("3 · Material Verbrauch",zl(n.verbrauch,r=>[r.menge,r.einh,r.bez].filter(Boolean).join(" "))),...z("Entsorgung",zl(n.entsorgung,r=>[r.menge,r.einh,r.bez].filter(Boolean).join(" "))),
+  ...z("4 · Maschineneinsatz",zl(n.maschinen,r=>r.name+(r.std?": "+r.std+" Betriebsstd.":""))),...z("5 · Bemerkungen",n.bemerkung),
   (x.fotos||[]).length?el("label",{textContent:"Fotos"}):"",fotos,
-  el("div",{class:"row",style:"margin-top:12px"},el("button",{textContent:"Schließen",onclick:close})))}
+  el("div",{class:"row",style:"margin-top:12px"},el("button",{textContent:"Schließen",onclick:close}),
+   el("button",{class:"p",textContent:"PDF herunterladen / drucken",onclick:()=>{const b=KT.tbPDF(x,{kunde:kd,lv:o.lv,adresse:o.badr,anschrift:o.kadr});KT.herunterladen("Tagesbericht_"+kd.replace(/[^\wäöüÄÖÜß-]+/g,"_")+"_"+(x.datum||"")+".pdf",b,"application/pdf")}})))}
+// --- Gemeinsame Abschnitte im Büro (wie auf dem Tablet): LV, Arbeiten, Arbeitszeit, Material, Maschinen, Bemerkungen
+function formBuero(x,o,mitDatum){
+ KT.normForm(x);
+ const inp=(r,k,ph,typ,li)=>{const i=el("input",{type:typ||"text",value:r[k]||"",placeholder:ph||"",oninput:e=>{r[k]=e.target.value}});if(li)i.setAttribute("list",li);return i};
+ const ta=(k,rows,ph)=>el("textarea",{rows,value:x[k]||"",placeholder:ph||"",oninput:e=>{x[k]=e.target.value}});
+ const liste=(arr,felder,neu,knopf)=>{const box=el("div",{});if(!arr.length)arr.push(neu());const z=()=>box.replaceChildren(...arr.map((r,i)=>el("div",{class:"row",style:"gap:6px;margin-bottom:4px;align-items:center"},...felder.map(([k,ph,typ,w,li])=>el("div",{style:w?"flex:0 0 "+w:"flex:1"},inp(r,k,ph,typ,li))),el("button",{textContent:"✕",title:"Zeile entfernen",onclick:()=>{arr.splice(i,1);z()}}))),el("button",{textContent:knopf||"+ Zeile",onclick:()=>{arr.push(neu());z()}}));z();return box};
+ // LV: alle Positionen des Auftrags, Menge und Stunden eintragen
+ const key=p=>p.nr+"|"+p.text,vorh=new Map(x.leist.map(p=>[key(p),p]));
+ const lvz=[...((o&&o.lvpos)||[]).map(p=>({p,r:Object.assign({menge:"",std:""},vorh.get(key(p))||{}),fest:true})),...x.leist.filter(p=>!((o&&o.lvpos)||[]).some(q=>key(q)===key(p))).map(p=>({p,r:{...p},fest:false}))];
+ const lvBox=el("div",{});
+ const lvZ=()=>lvBox.replaceChildren(lvz.length?el("table",{class:"tb",style:"width:100%"},el("tr",{},...["Pos.","Leistung","LV-Menge","Menge","Einh.","Std.",""].map(t=>el("th",{textContent:t}))),
+  ...lvz.map((z,i)=>el("tr",{},el("td",{style:"width:100px"},z.fest?z.p.nr:inp(z.r,"nr","Pos.")),el("td",{},z.fest?z.p.text:inp(z.r,"text","Leistung")),el("td",{style:"width:90px",textContent:z.fest?[z.p.menge,z.p.einh].filter(Boolean).join(" "):""}),
+   el("td",{style:"width:90px"},inp(z.r,"menge","Menge")),el("td",{style:"width:70px"},z.fest?(z.p.einh||""):inp(z.r,"einh","Einh.")),el("td",{style:"width:70px"},inp(z.r,"std","Std.")),
+   el("td",{style:"width:40px"},z.fest?"":el("button",{textContent:"✕",onclick:()=>{lvz.splice(i,1);lvZ()}}))))):el("div",{class:"mu",textContent:"Keine LV-Positionen hinterlegt."}),
+  el("button",{style:"margin-top:4px",textContent:"+ Position, die nicht im LV steht",onclick:()=>{lvz.push({p:{},r:{nr:"",text:"",menge:"",einh:"",std:""},fest:false});lvZ()}}));lvZ();
+ const namen=[...new Set(S.staff.filter(m=>(m.kat||"galabau")==="galabau").map(m=>m.name))];
+ const zeitFelder=[["name","Name","","","fb-namen"],...(mitDatum?[["datum","","date","150px"]]:[]),["beginn","","time","105px"],["ende","","time","105px"],["std","oder Std.","","80px"],["fahrt","Fahrt/Rüst","","80px"],["pause","Pause","","70px"]];
+ const zeitBox=liste(x.zeiten,zeitFelder,()=>({name:"",datum:x.datum||"",beginn:"07:00",ende:"16:00",fahrt:"",pause:"0,5"}),"+ Mitarbeiter");
+ const ab=(t,...k)=>[el("h3",{style:"margin:16px 0 4px;color:var(--ac2,#951b81)",textContent:t}),...k];
+ return{els:[
+  ...ab("1 · Ausgeführte Arbeiten",el("label",{textContent:"Positionen aus dem LV"}),lvBox,el("label",{textContent:"Weitere Arbeiten"}),ta("arbeiten",3)),
+  ...ab("2 · Arbeitszeit",el("datalist",{id:"fb-namen"},...namen.map(n=>el("option",{value:n}))),zeitBox,el("div",{class:"mu",textContent:"Beginn und Ende eintragen, oder nur die Stunden, wenn keine Uhrzeiten bekannt sind."})),
+  ...ab("3 · Material",el("label",{textContent:"Verbrauch"}),liste(x.verbrauch,[["menge","Menge","","90px"],["einh","Einheit","","90px"],["bez","Bezeichnung / Art.-Nr."]],()=>({menge:"",einh:"",bez:""}),"+ Material"),
+   el("label",{textContent:"Entsorgung"}),liste(x.entsorgung,[["menge","Menge","","90px"],["einh","Einheit","","90px"],["bez","Was wurde entsorgt?"]],()=>({menge:"",einh:"",bez:""}),"+ Entsorgung")),
+  ...ab("4 · Maschineneinsatz",liste(x.maschinen,[["name","Maschine / Gerät"],["std","Betriebsstunden","","140px"]],()=>({name:"",std:""}),"+ Maschine")),
+  ...ab("5 · Bemerkungen",ta("bemerkung",2))],
+  fertig:()=>{x.leist=lvz.map(z=>z.fest?{nr:z.p.nr,text:z.p.text,einh:z.p.einh||"",menge:z.r.menge||"",std:z.r.std||""}:z.r).filter(r=>(r.nr||r.text)&&(r.menge||r.std||!r.nr&&r.text));
+   x.zeiten=x.zeiten.filter(r=>r.name);x.verbrauch=x.verbrauch.filter(r=>r.menge||r.bez);x.entsorgung=x.entsorgung.filter(r=>r.menge||r.bez);x.maschinen=x.maschinen.filter(r=>r.name||r.std);delete x.material;delete x.leute}}}
 // --- Arbeitsauftrag im Büro nachträglich bearbeiten ---------------------------
 // Unterschriften bleiben unverändert. Bei unterschriebenen Aufträgen bleibt das Original-PDF erhalten,
 // das Büro-PDF wird neu erzeugt, als „nachträglich vom Büro bearbeitet“ gekennzeichnet und beim Auftrag abgelegt.
@@ -816,7 +848,7 @@ function aaPdfLinks(x,lnk){return [x.pdf_buero?aaBueroLink(x.pdf_buero,"PDF (Bü
 function aaBueroLink(pfad,txt){const a=el("a",{target:"_blank",rel:"noopener",textContent:txt,style:"margin-right:12px;opacity:.5;pointer-events:none"});KT.dateiLink("auftraege",pfad).then(u=>{a.href=u;a.style.opacity="";a.style.pointerEvents=""}).catch(()=>{a.textContent=txt+" (nicht gefunden)"});return a}
 function aaBearbeiten(x0,danach,neu){
  const x=JSON.parse(JSON.stringify(x0)),id=x.id;delete x.art;delete x.id;
- x.material=x.material||[];x.zeiten=x.zeiten||[];x.leist=x.leist||[];
+ const ordr=S.orders.find(q=>q.id===x.oid),fb=formBuero(x,ordr,true);
  const inp=(o,k,ph,typ,st)=>el("input",{type:typ||"text",value:o[k]||"",placeholder:ph||"",style:st||"",oninput:e=>{o[k]=e.target.value}});
  const ta=(k,rows,ph)=>el("textarea",{rows,value:x[k]||"",placeholder:ph||"",oninput:e=>{x[k]=e.target.value}});
  const liste=(arr,felder,neu)=>{const box=el("div",{});const z=()=>box.replaceChildren(...arr.map((r,i)=>el("div",{class:"row",style:"gap:6px;margin-bottom:4px;align-items:center"},...felder.map(([k,ph,typ,w])=>el("div",{style:w?"flex:0 0 "+w:"flex:1"},inp(r,k,ph,typ))),el("button",{textContent:"✕",title:"Zeile entfernen",onclick:()=>{arr.splice(i,1);z()}}))),el("button",{textContent:"+ Zeile",onclick:()=>{arr.push(neu());z()}}));z();return box};
@@ -826,7 +858,7 @@ function aaBearbeiten(x0,danach,neu){
  const knopf=el("button",{class:"p",textContent:"Speichern und PDF erzeugen",onclick:async()=>{
   knopf.disabled=true;msg.textContent="Wird gespeichert …";
   try{if(!neu)x.buero_bearbeitet={am:new Date().toISOString(),von:KT.ich||""};
-   x.material=x.material.filter(m=>m.menge||m.bez);x.leist=x.leist.filter(p=>p.nr||p.text);
+   fb.fertig();
    let blob=null;{blob=KT.aaPDF(x);const f=new File([blob],"Arbeitsauftrag_"+(x.datum||"")+"_"+id+"_bearbeitet.pdf",{type:"application/pdf"});
     const alt=x.pdf_buero;x.pdf_buero=await KT.auftragDatei(f,x.oid);if(alt)KT.dateiLoeschen("auftraege",alt).catch(()=>{})}
    const {error}=await KT.sb.from("arbeitsauftraege").upsert({id,data:x});if(error)throw error;
@@ -841,11 +873,7 @@ function aaBearbeiten(x0,danach,neu){
    el("div",{style:"flex:1"},el("label",{textContent:"Arbeitsstätte"}),inp(x,"as_name","Name / Objekt"),inp(x,"as_str","Straße"),inp(x,"as_ort","PLZ / Ort"))),
   el("div",{class:"row"},el("div",{style:"flex:1"},el("label",{textContent:"Datum"}),inp(x,"datum","","date")),el("div",{style:"flex:1"},el("label",{textContent:"LV-Nr."}),inp(x,"lv")),el("div",{style:"flex:1"},el("label",{textContent:"Auftrags-Nr. (Kunde)"}),inp(x,"anr"))),
   el("label",{textContent:"Auftrag"}),ta("auftrag",3),
-  el("label",{textContent:"Ausgeführte LV-Positionen (Pos. · Kurztext · Menge · Einheit · Std.)"}),liste(x.leist,[["nr","Pos.","","110px"],["text","Kurztext"],["menge","Menge","","90px"],["einh","Einh.","","70px"],["std","Std.","","70px"]],()=>({nr:"",text:"",menge:"",einh:""})),
-  el("label",{textContent:"Weitere ausgeführte Arbeiten"}),ta("arbeiten",4),
-  el("label",{textContent:"Material (Menge · Bezeichnung)"}),liste(x.material,[["menge","Menge","","110px"],["bez","Bezeichnung / Art.-Nr."]],()=>({menge:"",bez:""})),
-  el("label",{textContent:"Arbeitszeit (Name · Datum · Beginn · Ende · oder Stunden ohne Uhrzeit · Fahrt/Rüst Std. · Pausen Std.)"}),liste(x.zeiten,[["name","Name"],["datum","","date","150px"],["beginn","","time","110px"],["ende","","time","110px"],["std","oder Std.","","80px"],["fahrt","Fahrt","","70px"],["pause","Pause","","70px"]],()=>({name:"",datum:x.datum||"",beginn:"07:00",ende:"16:00",fahrt:"",pause:"0,5"})),
-  el("label",{textContent:"Maschineneinsatz"}),ta("maschinen",2),el("label",{textContent:"Bemerkungen / Vorkommnisse / Sonstiges"}),ta("bemerkung",2),
+  ...fb.els,
   el("label",{textContent:"Sonderleistungen"+(x.sig_sonder?" (vom Kunden gesondert unterschrieben)":"")}),ta("sonder",3),
   el("div",{style:"margin-top:8px"},ab),msg,
   el("div",{class:"row",style:"margin-top:12px"},el("button",{textContent:"Abbrechen",onclick:close}),knopf))
@@ -866,41 +894,29 @@ async function aaAusTb(o,danach,direkt){
   KT.tagesberichteUebernehmen(x,offen);
   aaBearbeiten(x,danach,true)}
  catch(e){console.error(e);note("Die Tagesberichte konnten nicht geladen werden.")}}
-// Büro: Papier-Tagesbericht (z. B. eingescannt) abtippen und als Tagesbericht speichern
+// Büro: Papier-Tagesbericht (z. B. eingescannt) abtippen und als Tagesbericht speichern – gleiche Abschnitte wie am Tablet
 function tbNachtragen(o,danach){
  const teams=(window.KT_TEAMS||[]).filter(t=>!(o.teams||[]).length||(o.teams||[]).includes(t.user_id));
- const x={datum:td0(),team:(teams[0]||{}).user_id||"",leute:[{name:"",std:"8"}],arbeiten:"",material:"",bemerkung:"",wetter:"",scan:""};
- const inp=(r,k,ph,typ,st)=>el("input",{type:typ||"text",value:r[k]||"",placeholder:ph||"",style:st||"",oninput:e=>{r[k]=e.target.value}});
- const ta=(k,rows,ph)=>el("textarea",{rows,placeholder:ph||"",oninput:e=>{x[k]=e.target.value}});
- const namen=S.staff.filter(m=>(m.kat||"galabau")==="galabau").map(m=>m.name);
- const leute=el("div",{}),lz=()=>leute.replaceChildren(el("datalist",{id:"tbn-namen"},...namen.map(n=>el("option",{value:n}))),...x.leute.map((r,i)=>el("div",{class:"row",style:"gap:6px;margin-bottom:4px;align-items:center"},
-  el("div",{style:"flex:1"},el("input",{value:r.name,list:"tbn-namen",placeholder:"Name",oninput:e=>{r.name=e.target.value}})),el("div",{style:"flex:0 0 90px"},inp(r,"std","Std.")),el("span",{class:"mu",textContent:"Std."}),
-  el("button",{textContent:"✕",onclick:()=>{x.leute.splice(i,1);lz()}}))),el("button",{textContent:"+ Mitarbeiter",onclick:()=>{x.leute.push({name:"",std:"8"});lz()}}));lz();
- const pos=(o.lvpos||[]).map(p=>({p,menge:"",std:""}));
- const lvTab=pos.length?el("table",{class:"tb",style:"width:100%"},el("tr",{},...["Pos.","Kurztext","LV-Menge","gemacht","Std."].map(t=>el("th",{textContent:t}))),
-  ...pos.map(r=>el("tr",{},el("td",{textContent:r.p.nr}),el("td",{textContent:r.p.text}),el("td",{textContent:[r.p.menge,r.p.einh].filter(Boolean).join(" ")}),el("td",{style:"width:90px"},inp(r,"menge","Menge")),el("td",{style:"width:80px"},inp(r,"std","Std."))))):el("div",{class:"mu",textContent:"Keine LV-Positionen hinterlegt."});
+ const x={datum:td0(),team:(teams[0]||{}).user_id||"",wetter:"",temp:"",scan:"",arbeiten:"",bemerkung:"",leist:[],zeiten:[{name:"",beginn:"07:00",ende:"16:00",fahrt:"",pause:"0,5"}],verbrauch:[],entsorgung:[],maschinen:[]};
+ const fb=formBuero(x,o,false);
+ const inp=(k,ph,typ)=>el("input",{type:typ||"text",value:x[k]||"",placeholder:ph||"",oninput:e=>{x[k]=e.target.value}});
  const ts=el("select",{onchange:()=>{x.team=ts.value}},...teams.map(t=>el("option",{value:t.user_id,textContent:t.name})));ts.value=x.team;
- const docs=(o.docs||[]),sc=el("select",{onchange:()=>{x.scan=sc.value}},el("option",{value:"",textContent:"– kein Scan –"}),...docs.map(d=>el("option",{value:d.pfad,textContent:d.name})));
+ const sc=el("select",{onchange:()=>{x.scan=sc.value}},el("option",{value:"",textContent:"– kein Scan –"}),...(o.docs||[]).map(d=>el("option",{value:d.pfad,textContent:d.name})));
  const msg=el("div",{style:"font-weight:600;margin-top:8px"});
  const knopf=el("button",{class:"p",textContent:"Tagesbericht speichern",onclick:async()=>{
   if(!x.datum)return msg.textContent="Bitte das Datum eintragen.";
-  knopf.disabled=true;msg.textContent="Wird gespeichert …";
+  knopf.disabled=true;msg.textContent="Wird gespeichert …";fb.fertig();
   const t=teams.find(q=>q.user_id===x.team)||{};
-  const data={oid:o.id,team:x.team,teamName:t.name||"",datum:x.datum,wetter:x.wetter,temp:"",
-   leute:x.leute.filter(r=>r.name).map(r=>{const m=S.staff.find(q=>q.name===r.name);return{id:m?m.id:"",name:r.name,std:numE(r.std)}}),
-   leist:pos.filter(r=>r.menge||r.std).map(r=>({nr:r.p.nr,text:r.p.text,einh:r.p.einh||"",menge:r.menge,std:r.std})),
-   arbeiten:x.arbeiten,material:x.material,bemerkung:x.bemerkung,fotos:[],scan:x.scan||"",buero_erfasst:{am:new Date().toISOString(),von:KT.ich||""}};
+  const data={...x,oid:o.id,teamName:t.name||"",fotos:[],buero_erfasst:{am:new Date().toISOString(),von:KT.ich||""}};
   const {error}=await KT.sb.from("baustellentagebuch").insert({id:"tb"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),data});
   if(error){knopf.disabled=false;return msg.textContent="Speichern hat nicht geklappt: "+error.message}
   close();note("Tagesbericht vom "+fdt(x.datum)+" gespeichert. Er wird beim nächsten Arbeitsauftrag mit übernommen.");danach&&danach()}});
  open(el("h2",{textContent:"Papier-Tagesbericht nachtragen · "+(o.kunde||o.name||"")}),
   el("div",{class:"mu",textContent:"Für Tagesberichte, die auf Papier ausgefüllt wurden: hier abtippen (den Scan am besten daneben öffnen). Danach ist er wie ein Tagesbericht vom Tablet und kommt in den Arbeitsauftrag."}),
-  el("div",{class:"row"},el("div",{style:"flex:1"},el("label",{textContent:"Datum"}),inp(x,"datum","","date")),el("div",{style:"flex:1"},el("label",{textContent:"Team"}),teams.length?ts:el("div",{class:"mu",textContent:"kein Team"})),el("div",{style:"flex:1"},el("label",{textContent:"Wetter"}),inp(x,"wetter","z. B. sonnig"))),
-  el("label",{textContent:"Mitarbeiter und Stunden"}),leute,
-  el("label",{textContent:"LV-Positionen (nur ausfüllen, was gemacht wurde)"}),lvTab,
-  el("label",{textContent:"Ausgeführte Arbeiten"}),ta("arbeiten",3),el("label",{textContent:"Material"}),ta("material",2,"je Zeile ein Material"),el("label",{textContent:"Bemerkungen"}),ta("bemerkung",2),
-  el("label",{textContent:"Zugehöriger Scan (aus LV und Dokumente)"}),sc,msg,
+  el("div",{class:"row"},el("div",{style:"flex:1"},el("label",{textContent:"Datum"}),inp("datum","","date")),el("div",{style:"flex:1"},el("label",{textContent:"Team"}),teams.length?ts:el("div",{class:"mu",textContent:"kein Team"})),el("div",{style:"flex:1"},el("label",{textContent:"Wetter"}),inp("wetter","z. B. sonnig")),el("div",{style:"flex:0 0 90px"},el("label",{textContent:"°C"}),inp("temp",""))),
+  el("label",{textContent:"Zugehöriger Scan (aus LV und Dokumente)"}),sc,
+  ...fb.els,msg,
   el("div",{class:"row",style:"margin-top:12px"},el("button",{textContent:"Abbrechen",onclick:close}),knopf));
- dlg.style.maxWidth="920px";dlg.addEventListener("close",()=>{dlg.style.maxWidth=""},{once:true})}
+ dlg.style.maxWidth="980px";dlg.addEventListener("close",()=>{dlg.style.maxWidth=""},{once:true})}
 
 window.KT_LEGACY={getS:()=>S,setS:v=>{S=v},load,render,note,ask,open,close,el,dlg,setMyUid:id=>{myUid=id},setView:v=>{view=v},setTdLock:v=>{tdLock=v},occ,autoJahr,lvImport,tdAufraeumen};
