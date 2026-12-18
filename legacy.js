@@ -835,10 +835,10 @@ function formBuero(x,o,mitDatum){
  return{els:[
   ...ab("1 · Ausgeführte Arbeiten",el("label",{textContent:"Positionen aus dem LV"}),lvBox,el("label",{textContent:"Weitere Arbeiten"}),ta("arbeiten",3)),
   ...ab("2 · Arbeitszeit",el("datalist",{id:"fb-namen"},...namen.map(n=>el("option",{value:n}))),zeitBox,el("div",{class:"mu",textContent:"Beginn und Ende eintragen, oder nur die Stunden, wenn keine Uhrzeiten bekannt sind."})),
-  ...ab("3 · Material",el("label",{textContent:"Verbrauch"}),liste(x.verbrauch,[["menge","Menge","","90px"],["einh","Einheit","","90px"],["bez","Bezeichnung / Art.-Nr."]],()=>({menge:"",einh:"",bez:""}),"+ Material"),
-   el("label",{textContent:"Entsorgung"}),liste(x.entsorgung,[["menge","Menge","","90px"],["einh","Einheit","","90px"],["bez","Was wurde entsorgt?"]],()=>({menge:"",einh:"",bez:""}),"+ Entsorgung")),
-  ...ab("4 · Maschineneinsatz",liste(x.maschinen,[["name","Maschine / Gerät"],["std","Betriebsstunden","","140px"]],()=>({name:"",std:""}),"+ Maschine")),
-  ...ab("5 · Bemerkungen",ta("bemerkung",2))],
+  ...ab("3 · Materialverbrauch (eingebaut / verbraucht)",liste(x.verbrauch,[["menge","Menge","","90px"],["einh","Einheit","","90px"],["bez","Material / Art.-Nr."]],()=>({menge:"",einh:"",bez:""}),"+ Material")),
+  ...ab("4 · Entsorgung (abgefahren / entsorgt)",liste(x.entsorgung,[["menge","Menge","","90px"],["einh","Einheit","","90px"],["bez","Was wurde entsorgt?"]],()=>({menge:"",einh:"",bez:""}),"+ Entsorgung")),
+  ...ab("5 · Maschineneinsatz",liste(x.maschinen,[["name","Maschine / Gerät"],["std","Betriebsstunden","","140px"]],()=>({name:"",std:""}),"+ Maschine")),
+  ...ab("6 · Bemerkungen",ta("bemerkung",2))],
   fertig:()=>{x.leist=lvz.map(z=>z.fest?{nr:z.p.nr,text:z.p.text,einh:z.p.einh||"",menge:z.r.menge||"",std:z.r.std||""}:z.r).filter(r=>(r.nr||r.text)&&(r.menge||r.std||!r.nr&&r.text));
    x.zeiten=x.zeiten.filter(r=>r.name);x.verbrauch=x.verbrauch.filter(r=>r.menge||r.bez);x.entsorgung=x.entsorgung.filter(r=>r.menge||r.bez);x.maschinen=x.maschinen.filter(r=>r.name||r.std);delete x.material;delete x.leute}}}
 // --- Arbeitsauftrag im Büro nachträglich bearbeiten ---------------------------
@@ -874,7 +874,7 @@ function aaBearbeiten(x0,danach,neu){
   el("div",{class:"row"},el("div",{style:"flex:1"},el("label",{textContent:"Datum"}),inp(x,"datum","","date")),el("div",{style:"flex:1"},el("label",{textContent:"LV-Nr."}),inp(x,"lv")),el("div",{style:"flex:1"},el("label",{textContent:"Auftrags-Nr. (Kunde)"}),inp(x,"anr"))),
   el("label",{textContent:"Auftrag"}),ta("auftrag",3),
   ...fb.els,
-  el("label",{textContent:"Sonderleistungen"+(x.sig_sonder?" (vom Kunden gesondert unterschrieben)":"")}),ta("sonder",3),
+  el("h3",{style:"margin:16px 0 4px;color:var(--ac2,#951b81)",textContent:"7 · Sonderleistungen"+(x.sig_sonder?" (vom Kunden gesondert unterschrieben)":"")}),ta("sonder",3),
   el("div",{style:"margin-top:8px"},ab),msg,
   el("div",{class:"row",style:"margin-top:12px"},el("button",{textContent:"Abbrechen",onclick:close}),knopf))
  dlg.style.maxWidth="920px";dlg.addEventListener("close",()=>{dlg.style.maxWidth=""},{once:true})}
