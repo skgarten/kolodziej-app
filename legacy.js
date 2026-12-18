@@ -720,7 +720,8 @@ function ordDocs(o,isNew){
   berichte.replaceChildren(
    ...al.map(a=>el("div",{class:"lg"},el("div",{style:"flex:1"},el("div",{style:"font-weight:600",textContent:"Arbeitsauftrag "+fdt(a.datum||"")+(a.signiert_am?" · unterschrieben":" · Entwurf")+(a.buero_bearbeitet?" · vom Büro bearbeitet":"")}),el("div",{class:"mu",textContent:[a.teamName,a.abgeschlossen===true?"Arbeiten abgeschlossen":a.abgeschlossen===false?"nicht abgeschlossen":"",a.kunde_name?"Unterschrift: "+a.kunde_name:"",a.sonder?"mit Sonderleistungen":""].filter(Boolean).join(" · ")}),el("div",{},...aaPdfLinks(a,lnk))),el("button",{textContent:"✏️ Bearbeiten",onclick:()=>aaBearbeiten(a,()=>ordDlg(o,4))}))),
    ...tl.map(t=>el("div",{class:"lg"},el("div",{style:"flex:1"},el("div",{style:"font-weight:600",textContent:"Tagesbericht "+fdt(t.datum)+" · "+(t.teamName||"")}),el("div",{class:"mu",textContent:[t.wetter,(t.leute||[]).map(x=>x.name+" "+x.std+" Std.").join(", ")].filter(Boolean).join(" · ")}),t.arbeiten?nt(t.arbeiten):"",el("div",{},...(t.fotos||[]).map((f,i)=>lnk(f,"Foto "+(i+1))))))),
-   ...(tl.length||al.length?[]:[el("div",{class:"mu",textContent:"Noch keine Tagesberichte oder Arbeitsaufträge."})]))}).catch(()=>{berichte.textContent="Konnte nicht geladen werden."});
+   ...(tl.length||al.length?[]:[el("div",{class:"mu",textContent:"Noch keine Tagesberichte oder Arbeitsaufträge."})]),
+   tl.length?el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"p",textContent:"📄 Arbeitsauftrag aus Tagesberichten erstellen",onclick:()=>aaAusTb(o,()=>ordDlg(o,4))})):"")}).catch(()=>{berichte.textContent="Konnte nicht geladen werden."});
  const confirm2=d=>window.confirm("„"+d.name+"“ wirklich löschen?");
  zeichne();return box}
 
@@ -788,7 +789,7 @@ function renderTr(){
   return el("div",{class:"lg",style:"align-items:flex-start"},el("div",{style:"min-width:92px;font-weight:600",textContent:x.datum?fdt(x.datum):"–"}),
    el("div",{style:"flex:1;min-width:0"},el("div",{style:"font-weight:600",textContent:titel+" · "+kunde(x)+(x.lv?" · LV "+x.lv:"")}),el("div",{class:"mu",textContent:info.filter(Boolean).join(" · ")}),
     x.arbeiten?el("div",{class:"nt",style:"margin-top:4px;white-space:pre-wrap;max-height:4.5em;overflow:hidden",textContent:x.arbeiten}):"",
-    el("div",{style:"margin-top:4px"},...(x.art==="aa"?aaPdfLinks(x,trLink):[]),x.art==="aa"?el("a",{href:"#",style:"margin-right:12px",textContent:"✏️ Bearbeiten",onclick:e=>{e.preventDefault();aaBearbeiten(x,()=>render())}}):"",...(x.fotos||[]).map((f,i)=>trLink(f,"Foto "+(i+1))),x.art==="tb"?el("a",{href:"#",style:"margin-right:12px",textContent:"Ansehen / drucken",onclick:e=>{e.preventDefault();trTagesbericht(x,kunde(x))}}):"")),
+    el("div",{style:"margin-top:4px"},...(x.art==="aa"?aaPdfLinks(x,trLink):[]),x.art==="aa"?el("a",{href:"#",style:"margin-right:12px",textContent:"✏️ Bearbeiten",onclick:e=>{e.preventDefault();aaBearbeiten(x,()=>render())}}):"",...(x.fotos||[]).map((f,i)=>trLink(f,"Foto "+(i+1))),x.art==="tb"?el("a",{href:"#",style:"margin-right:12px",textContent:"Ansehen / drucken",onclick:e=>{e.preventDefault();trTagesbericht(x,kunde(x))}}):"",x.art==="tb"&&!ia&&o?el("a",{href:"#",style:"margin-right:12px",textContent:"📄 Arbeitsauftrag daraus erstellen",onclick:e=>{e.preventDefault();aaAusTb(o,()=>trLaden())}}):"")),
    o?el("button",{textContent:"Auftrag",onclick:()=>ordDlg(o,4)}):"")};
  $("ov").replaceChildren(
   el("div",{class:"top"},el("input",{type:"search",placeholder:"Suchen (Kunde, LV, Text) …",value:trQ,style:"min-width:240px",oninput:e=>{trQ=e.target.value;const p=e.target.selectionStart;render();const n=document.querySelector("#ov input[type=search]");if(n){n.focus();n.setSelectionRange(p,p)}}}),ts,el("span",{style:"flex:1"}),
@@ -812,7 +813,7 @@ function trTagesbericht(x,kd){
 // das Büro-PDF wird neu erzeugt, als „nachträglich vom Büro bearbeitet“ gekennzeichnet und beim Auftrag abgelegt.
 function aaPdfLinks(x,lnk){return [x.pdf_buero?aaBueroLink(x.pdf_buero,"PDF (Büro-Fassung)"):"",x.pdf?lnk(x.pdf,x.pdf_buero?"Original-PDF":"PDF öffnen"):""]}
 function aaBueroLink(pfad,txt){const a=el("a",{target:"_blank",rel:"noopener",textContent:txt,style:"margin-right:12px;opacity:.5;pointer-events:none"});KT.dateiLink("auftraege",pfad).then(u=>{a.href=u;a.style.opacity="";a.style.pointerEvents=""}).catch(()=>{a.textContent=txt+" (nicht gefunden)"});return a}
-function aaBearbeiten(x0,danach){
+function aaBearbeiten(x0,danach,neu){
  const x=JSON.parse(JSON.stringify(x0)),id=x.id;delete x.art;delete x.id;
  x.material=x.material||[];x.zeiten=x.zeiten||[];x.leist=x.leist||[];
  const inp=(o,k,ph,typ,st)=>el("input",{type:typ||"text",value:o[k]||"",placeholder:ph||"",style:st||"",oninput:e=>{o[k]=e.target.value}});
@@ -821,17 +822,18 @@ function aaBearbeiten(x0,danach){
  const ab=el("select",{style:"width:auto"},el("option",{value:"",textContent:"– nicht angegeben –"}),el("option",{value:"j",textContent:"Arbeiten abgeschlossen"}),el("option",{value:"n",textContent:"Arbeiten nicht abgeschlossen"}));
  ab.value=x.abgeschlossen===true?"j":x.abgeschlossen===false?"n":"";ab.onchange=()=>{x.abgeschlossen=ab.value==="j"?true:ab.value==="n"?false:null};
  const msg=el("div",{style:"font-weight:600;margin-top:8px"});
- const knopf=el("button",{class:"p",textContent:x.signiert_am?"Speichern und neues PDF erzeugen":"Speichern",onclick:async()=>{
+ const knopf=el("button",{class:"p",textContent:"Speichern und PDF erzeugen",onclick:async()=>{
   knopf.disabled=true;msg.textContent="Wird gespeichert …";
-  try{x.buero_bearbeitet={am:new Date().toISOString(),von:KT.ich||""};
+  try{if(!neu)x.buero_bearbeitet={am:new Date().toISOString(),von:KT.ich||""};
    x.material=x.material.filter(m=>m.menge||m.bez);x.leist=x.leist.filter(p=>p.nr||p.text);
-   if(x.signiert_am){const blob=KT.aaPDF(x);const f=new File([blob],"Arbeitsauftrag_"+(x.datum||"")+"_"+id+"_bearbeitet.pdf",{type:"application/pdf"});
+   let blob=null;{blob=KT.aaPDF(x);const f=new File([blob],"Arbeitsauftrag_"+(x.datum||"")+"_"+id+"_bearbeitet.pdf",{type:"application/pdf"});
     const alt=x.pdf_buero;x.pdf_buero=await KT.auftragDatei(f,x.oid);if(alt)KT.dateiLoeschen("auftraege",alt).catch(()=>{})}
-   const {error}=await KT.sb.from("arbeitsauftraege").update({data:x}).eq("id",id);if(error)throw error;
-   Object.assign(x0,x);close();note("Arbeitsauftrag gespeichert"+(x.signiert_am?", neues PDF erzeugt.":"."));danach&&danach()}
+   const {error}=await KT.sb.from("arbeitsauftraege").upsert({id,data:x});if(error)throw error;
+   Object.assign(x0,x);close();KT.herunterladen("Arbeitsauftrag_"+(x.ag_name||"").replace(/[^\wäöüÄÖÜß-]+/g,"_")+"_"+(x.datum||"")+".pdf",blob,"application/pdf");
+   note("Arbeitsauftrag gespeichert. Das PDF wurde heruntergeladen und kann ausgedruckt werden"+(x.signiert_am?"":". Das Team sieht ihn außerdem auf dem Tablet als Entwurf und kann ihn dort unterschreiben lassen")+".");danach&&danach()}
   catch(e){console.error(e);msg.textContent="Speichern hat nicht geklappt: "+(e.message||e);knopf.disabled=false}}});
  const kd=(S.orders.find(o=>o.id===x.oid)||{});
- open(el("h2",{textContent:"Arbeitsauftrag bearbeiten · "+(kd.kunde||kd.name||x.ag_name||"")}),
+ open(el("h2",{textContent:(neu?"Arbeitsauftrag aus Tagesberichten · ":"Arbeitsauftrag bearbeiten · ")+(kd.kunde||kd.name||x.ag_name||"")}),
   x.signiert_am?el("div",{style:"background:#fff4d6;border:1px solid #e0b84a;border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:13px",textContent:"Der Kunde hat am "+new Date(x.signiert_am).toLocaleString("de-DE")+" unterschrieben. Änderungen danach nur in Absprache mit dem Kunden. Die Unterschriften werden nicht verändert, das Original-PDF bleibt erhalten. Das neue PDF wird als „nachträglich vom Büro bearbeitet“ gekennzeichnet."}):"",
   x.buero_bearbeitet?el("div",{class:"mu",textContent:"Zuletzt vom Büro bearbeitet am "+new Date(x.buero_bearbeitet.am).toLocaleString("de-DE")+(x.buero_bearbeitet.von?" von "+x.buero_bearbeitet.von:"")}):"",
   el("div",{class:"row"},el("div",{style:"flex:1"},el("label",{textContent:"Auftraggeber"}),inp(x,"ag_name","Name"),inp(x,"ag_str","Straße"),inp(x,"ag_ort","PLZ / Ort")),
@@ -847,5 +849,21 @@ function aaBearbeiten(x0,danach){
   el("div",{style:"margin-top:8px"},ab),msg,
   el("div",{class:"row",style:"margin-top:12px"},el("button",{textContent:"Abbrechen",onclick:close}),knopf))
  dlg.style.maxWidth="920px";dlg.addEventListener("close",()=>{dlg.style.maxWidth=""},{once:true})}
+// Büro: Arbeitsauftrag aus den noch offenen Tagesberichten eines Auftrags erstellen (vorausgefüllt, bearbeitbar)
+async function aaAusTb(o,danach){
+ try{const [tb,aa]=await Promise.all(["baustellentagebuch","arbeitsauftraege"].map(t=>KT.sb.from(t).select("id,data").eq("data->>oid",o.id)));
+  if(tb.error||aa.error)throw tb.error||aa.error;
+  const zeilen=r=>(r.data||[]).map(z=>Object.assign({id:z.id},z.data));
+  const offen=KT.offeneTagesberichte(zeilen(tb),zeilen(aa));
+  if(!offen.length)return note("Zu diesem Auftrag gibt es keine Tagesberichte, die noch in keinem Arbeitsauftrag stehen.");
+  const teil=v=>{v=(v||"").trim();const i=v.lastIndexOf(",");return i<0?[v,""]:[v.slice(0,i).trim(),v.slice(i+1).trim()]};
+  const [ks,ko]=teil(o.kadr),[bs,bo]=teil(o.badr),team=(o.teams||[])[0]||offen[0].team||"",tn=((window.KT_TEAMS||[]).find(t=>t.user_id===team)||{}).name||offen[0].teamName||"";
+  const kd=o.kunde||o.name||"";
+  const x={art:"aa",id:"aa"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ag_name:kd,ag_str:ks,ag_ort:ko,as_name:kd,as_str:bs||ks,as_ort:bo||ko,
+   auftrag:o.atext||"",lv:o.lv||"",anr:o.anr||"",arbeiten:"",material:[],zeiten:[],leist:[],maschinen:"",bemerkung:"",abgeschlossen:null,firma_name:"",
+   oid:o.id,team,teamName:tn,buero_erstellt:{am:new Date().toISOString(),von:KT.ich||""}};
+  KT.tagesberichteUebernehmen(x,offen);
+  aaBearbeiten(x,danach,true)}
+ catch(e){console.error(e);note("Die Tagesberichte konnten nicht geladen werden.")}}
 
 window.KT_LEGACY={getS:()=>S,setS:v=>{S=v},load,render,note,ask,open,close,el,dlg,setMyUid:id=>{myUid=id},setView:v=>{view=v},setTdLock:v=>{tdLock=v},occ,autoJahr,lvImport,tdAufraeumen};
